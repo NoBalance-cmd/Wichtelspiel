@@ -635,14 +635,14 @@ function updateSusp(dt){let rate=0,near=null;
  if(updateSusp.cd>0)updateSusp.cd-=dt;
  return near}
 function updateMinigAuto(dt){if(G.katzeSleep>0)G.katzeSleep-=dt}
-function switchMap(to,px,py){G.map=to;G.px=px;G.py=py;FP.init=false;beep(320,0.1,'sine');sfxDoor();
+function switchMap(to,px,py){G.map=to;G.px=px;G.py=py;FP.init=false;feet.length=0;beep(320,0.1,'sine');sfxDoor();
  const m=MAPS[to];
  if(!m.cache){m.cache=document.createElement('canvas');m.cache.width=m.w;m.cache.height=m.h;m.paint(m.cache.getContext('2d'))}}
 function update(dt){if(G.screen!=='play')return;for(let i=feet.length-1;i>=0;i--){feet[i].a+=dt;if(feet[i].a>30)feet.splice(i,1)}const ts=Math.min(15,Math.max(1,G.speed|0));
  G.time+=dt*ts;G.portalCd=Math.max(0,G.portalCd-dt);
  const sp=230,ix=(keys['arrowright']||keys['d']?1:0)-(keys['arrowleft']||keys['a']?1:0),iy=(keys['arrowdown']||keys['s']?1:0)-(keys['arrowup']||keys['w']?1:0);
  if(ix||iy){const l=Math.hypot(ix,iy);moveCircle(G,ix/l*sp*dt,iy/l*sp*dt,G.map);G.walk=(G.walk||0)+dt*10;
-  ftAge+=dt;if(ftAge>0.28){ftAge=0;ftSide=-ftSide;if(!onFacade(G.px+ftSide*4,G.py+4))feet.push({x:G.px+ftSide*4,y:G.py+4,a:0});if(feet.length>70)feet.shift()}}
+  ftAge+=dt;if(ftAge>0.28){ftAge=0;ftSide=-ftSide;if(G.map==='dorf'&&!onFacade(G.px+ftSide*4,G.py+4))feet.push({x:G.px+ftSide*4,y:G.py+4,a:0});if(feet.length>70)feet.shift()}}
  const m=MAPS[G.map];
  for(const p of m.portals){if(G.portalCd<=0&&G.px>p.x&&G.px<p.x+p.w&&G.py>p.y&&G.py<p.y+p.h){G.portalCd=0.5;switchMap(p.to,p.px,p.py);break}}
  updateItems(dt);updateNPCs(dt);updateEvent(dt);updateTrain(dt);updateFollow(dt);
