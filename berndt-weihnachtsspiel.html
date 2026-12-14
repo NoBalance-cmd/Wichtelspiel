@@ -624,7 +624,8 @@ function updateItems(dt){const m=MAPS[G.map];
    if((it.id==='brief'||it.id==='stempel')&&Q.brief.st==='active'&&Q.brief.step===0&&inv.brief&&inv.stempel)questStep('brief');
    if((it.id==='kugel'||it.id==='glocke')&&Q.baum.st==='active'&&Q.baum.step===0&&inv.kugel&&inv.glocke)questStep('baum');
    if(it.id==='kerze'&&Q.kranz.st==='active'&&Q.kranz.step===0&&inv.kerze>=4)questStep('kranz');
-   if((it.id==='ast')&&Q.schneemann.st==='active'&&Q.schneemann.step===0&&inv.ast&&inv.kohle)questStep('schneemann');
+   if((it.id==='ast'||it.id==='kohle')&&Q.schneemann.st==='active'&&Q.schneemann.step===0){if(inv.ast&&inv.kohle)questStep('schneemann');else toast('\u2744\ufe0f F\u00fcr den Schneemann: Tannenast '+(inv.ast?'\u2713':'fehlt')+' \u00b7 Kohle '+(inv.kohle?'\u2713':'fehlt'))}
+   if(it.id==='kristall'&&Q.glitzer.st==='active'&&inv.kristall>=3)finQ('glitzer');
    if(it.id==='mandarine'&&Q.nikolaus.st==='active'&&Q.nikolaus.step===1){if(inv.mandarine>=4)questStep('nikolaus');else toast('Mandarine: '+inv.mandarine+'/4')}}}
  if(G.flags.glitterVisible){G.flags.glitterT-=dt;if(G.flags.glitterT<=0){G.flags.glitterVisible=false;MAPS.dorf.items=MAPS.dorf.items.filter(i=>i.id!=='kristall')}}}
 function updateSusp(dt){let rate=0,near=null;
