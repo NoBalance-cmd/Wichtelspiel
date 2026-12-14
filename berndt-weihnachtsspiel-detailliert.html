@@ -146,7 +146,7 @@ const QUESTS=[
  {id:'brief',main:true,title:'Weihnachtsbrief schreiben',
   steps:['Ein Briefpapier und ein Siegelstempel – beides soll im Weihnachts-Laden zu finden sein.','Wähle am Schreibtisch im Wohnzimmer von Haus Keiler (Erdgeschoss) einen Wunsch und versiegele den Brief.','Wirf den fertigen Brief in den Postkasten am Bahnhof.']},
  {id:'glitzer',main:false,title:'Glitzer im Schnee',counter:{item:'kristall',need:3,hint:'Kristalle sind nur mit der Lupe sichtbar'},
-  steps:['Besorge eine Lupe – vielleicht liegt die auf einem Nachttisch.','Mit der Lupe erscheinen im Garten von Haus Keiler Eiskristalle. Sammle 3.']},
+  steps:['Besorge eine Lupe – vielleicht liegt die auf einem Nachttisch.','Mit der Lupe erscheinen im Keiler Garten (rechts neben Haus Keiler) Eiskristalle. Sammle 3.']},
  {id:'nikolaus',main:false,title:'Nacht des Nikolaus (Tag 6)',
   steps:['Warte bis zur Nacht vom 5. auf den 6. Tag (⏩-Knopf hilft) und bleib im Versteck.','Sobald der Nikolaus da war: Sammle die Mandarinen im Kinderzimmer von Haus Keiler (1. Stock).']},
  {id:'zimt',main:false,title:'Zimt für Omas Plätzchen',
@@ -728,13 +728,13 @@ function buildRuntime(){const P=(m,x,y,w,h,to,px,py)=>MAPS[m].portals.push({x,y,
  P('haus_og',370,468,80,18,'haus_eg',360,90);P('keller',280,368,60,16,'haus_eg',110,460);
  P('dorf',500,1336,80,36,'zug',320,300);P('zug',280,332,80,20,'bahnhof',160,410);P('bahnhof',120,452,60,30,'zug',320,300);
  const I=(m,x,y,label,fn)=>MAPS[m].inter.push({x,y,label,fn});
- I('dorf',500,620,'Verschneiter Kirchweg',()=>{if(!inv.schaufel){toast('\u274c Du brauchst eine Schneeschaufel.');return}startMG('shovel')});
- I('dorf',2480,1290,'Schneemann bauen',()=>{if(Q.schneemann.st!=='active'||Q.schneemann.step<1){toast('Hier k\u00f6nnte ein sch\u00f6ner Schneemann entstehen\u2026 (Nebenquest annehmen: Q)');return}if(!inv.ast||!inv.kohle){toast('\u274c Du brauchst Tannenast + Kohle.');return}startMG('snowman')});
- I('bahnhof',700,120,'Stromkasten',()=>{if(Q.beleuchtung.st!=='active'||Q.beleuchtung.step<1){toast('Ein alter Stromkasten. Verriegelt \u2013 irgendwie brauche ich hier eine Aufgabe.');return}if(inv.lichtkette<5){toast('\u274c Du brauchst 5 Lichterketten. Du hast: '+inv.lichtkette+'/5');return}Q.beleuchtung.step=Math.max(Q.beleuchtung.step,1);G.flags.lights=true;toast('\ud83d\udca1 Das ganze Dorf erstrahlt im Weihnachtslicht!');finQ('beleuchtung')});
+ I('dorf',500,620,'Verschneiter Kirchweg',()=>{if(!inv.schaufel){toast(Q.schaufeln.st==='active'?'\u274c Du brauchst eine Schneeschaufel. Schau nochmal ins Questmen\u00fc (Q).':'\u274c Du brauchst eine Schneeschaufel.');return}startMG('shovel')});
+ I('dorf',2480,1290,'Schneemann bauen',()=>{if(Q.schneemann.st==='done'){toast('\u26c4 Der Schneemann steht schon da \u2013 ein Kunstwerk!');return}if(Q.schneemann.st!=='active'||Q.schneemann.step<1){toast(Q.schneemann.st==='offer'?'Hier k\u00f6nnte ein sch\u00f6ner Schneemann entstehen\u2026 (Nebenquest annehmen: Q)':'Schau nochmal ins Questmen\u00fc (Q) \u2013 dort steht, was fehlt (Tannenast + Kohle).');return}if(!inv.ast||!inv.kohle){toast('\u274c Du brauchst Tannenast + Kohle.');return}startMG('snowman')});
+ I('bahnhof',700,120,'Stromkasten',()=>{if(Q.beleuchtung.st==='done'){toast('\ud83d\udca1 Das Dorf erstrahlt schon im Weihnachtslicht!');return}if(Q.beleuchtung.st!=='active'||Q.beleuchtung.step<1){toast(Q.beleuchtung.st==='offer'?'Ein alter Stromkasten. Verriegelt \u2013 nimm zuerst die Beleuchtungs-Aufgabe an (Q).':'Schau nochmal ins Questmen\u00fc (Q) \u2013 du brauchst 5 Lichterketten.');return}if(inv.lichtkette<5){toast('\u274c Du brauchst 5 Lichterketten. Du hast: '+inv.lichtkette+'/5');return}Q.beleuchtung.step=Math.max(Q.beleuchtung.step,1);G.flags.lights=true;toast('\ud83d\udca1 Das ganze Dorf erstrahlt im Weihnachtslicht!');finQ('beleuchtung')});
  I('bahnhof',860,300,'Postkasten',()=>{handInPostkasten()});
- I('haus_eg',560,84,'Adventskranz',()=>{if(Q.kranz.st!=='active'||Q.kranz.step<1){toast('Der Adventskranz wartet auf 4 Kerzen.');return}if(inv.kerze<4){toast('\u274c 4 Kerzen n\u00f6tig. Du hast: '+inv.kerze+'/4');return}startMG('kranz')});
- I('haus_eg',390,190,'Weihnachtsbaum',()=>{if(Q.baum.st!=='active'||Q.baum.step<1){toast('Der Tannenbaum ist noch ungeschm\u00fcckt.');return}if(!inv.kugel||!inv.glocke){toast('\u274c N\u00f6tig: Christbaumkugel + Glocke.');return}startMG('tree')});
- I('haus_eg',130,430,'Schreibtisch',()=>{if(Q.brief.st!=='active'||Q.brief.step<1){toast('Der Schreibtisch vom Hausmeister.');return}if(!inv.brief||!inv.stempel){toast('\u274c N\u00f6tig: Brief + Siegelstempel.');return}startMG('letter')});
+ I('haus_eg',560,84,'Adventskranz',()=>{if(Q.kranz.st==='done'){toast('\ud83d\udd6b\ufe0f Der Adventskranz brennt schon hell!');return}if(Q.kranz.st!=='active'||Q.kranz.step<1){toast(Q.kranz.st==='offer'?'Der Adventskranz wartet auf 4 Kerzen. (Nebenquest annehmen: Q)':'Schau nochmal ins Questmen\u00fc (Q) \u2013 du brauchst 4 Kerzen.');return}if(inv.kerze<4){toast('\u274c 4 Kerzen n\u00f6tig. Du hast: '+inv.kerze+'/4');return}startMG('kranz')});
+ I('haus_eg',390,190,'Weihnachtsbaum',()=>{if(Q.baum.st==='done'){toast('\ud83c\udf84 Der Baum erstrahlt schon in vollem Schmuck!');return}if(Q.baum.st!=='active'||Q.baum.step<1){toast(Q.baum.st==='offer'?'Der Tannenbaum ist noch ungeschm\u00fcckt. (Nebenquest annehmen: Q)':'Schau nochmal ins Questmen\u00fc (Q) \u2013 du brauchst Christbaumkugel + Glocke.');return}if(!inv.kugel||!inv.glocke){toast('\u274c N\u00f6tig: Christbaumkugel + Glocke.');return}startMG('tree')});
+ I('haus_eg',130,430,'Schreibtisch',()=>{if(Q.brief.st==='done'){toast('\u2709\ufe0f Der Weihnachtsbrief ist schon unterwegs!');return}if(Q.brief.st!=='active'||Q.brief.step<1){toast(Q.brief.st==='offer'?'Der Schreibtisch vom Hausmeister. (Hauptquest annehmen: Q)':'Schau nochmal ins Questmen\u00fc (Q) \u2013 du brauchst Brief + Siegelstempel.');return}if(!inv.brief||!inv.stempel){toast('\u274c N\u00f6tig: Brief + Siegelstempel.');return}startMG('letter')});
  I('dorf',1500,1700,'Eissee',()=>toast('\u26f8 Der Eissee tr\u00e4gt \u2013 aber Berndt rutscht sch\u00f6n d\u00fcnn dar\u00fcber!'));
 
  I('haus_mueller',350,240,'K\u00fcchentisch',()=>toast('\ud83c\udf6a Es riecht nach frischen Vanillekipferl!'));
@@ -743,10 +743,10 @@ function buildRuntime(){const P=(m,x,y,w,h,to,px,py)=>MAPS[m].portals.push({x,y,
  I('haus_lehmann',350,250,'Familienfoto',()=>toast('\ud83d\udcbc Die ganze Familie Lehmann am ersten Advent.'));
  I('scheune',380,200,'Heulager',()=>toast('\ud83c\udf3e Heu, das nach Sommer riecht \u2013 mitten im Winter.'));
  I('dorf',1290,1620,'Streunerkatze',()=>{tameAttempt()});
- I('dorf',1140,1342,'Paketabgabe',()=>{if(Q.einkaeufe.st!=='active'){toast('\ud83d\udce6 Hier k\u00f6nnten die Eink\u00e4ufe aus dem Zug hinpassen\u2026 (Hauptquest annehmen: Q)');return}if(!inv.einkaeufe){toast('\ud83c\udf81 Die Weihnachtseink\u00e4ufe liegen im stehenden Zug am Abstellgleis beim Bahnhof.');return}inv.einkaeufe--;G.flags.einkaeufe=true;toast('\ud83c\udf81 Die Eink\u00e4ufe liegen vor dem markierten Haus \u2013 Frau Kr\u00fcger wird sich riesig freuen!');finQ('einkaeufe')});
- I('kirche',180,150,'Orgel reparieren',()=>{if(Q.orgel.st!=='active'||Q.orgel.step<1){toast('Die Orgel verstummt \u2013 nimm zuerst den Orgel-Auftrag an (Q).') ;return}if(!inv.werkzeug){toast('\u274c Du brauchst die Werkzeugkiste.');return}startMG('organ')})}
+ I('dorf',1140,1342,'Paketabgabe',()=>{if(Q.einkaeufe.st==='done'){toast('\ud83c\udf81 Die Eink\u00e4ufe sind schon abgegeben \u2013 Frau Kr\u00fcger hat sich riesig gefreut!');return}if(Q.einkaeufe.st!=='active'){toast('\ud83d\udce6 Hier k\u00f6nnten die Eink\u00e4ufe aus dem Zug hinpassen\u2026 (Hauptquest annehmen: Q)');return}if(!inv.einkaeufe){toast('\ud83c\udf81 Die Weihnachtseink\u00e4ufe liegen im stehenden Zug am Abstellgleis beim Bahnhof.');return}inv.einkaeufe--;G.flags.einkaeufe=true;toast('\ud83c\udf81 Die Eink\u00e4ufe liegen vor dem markierten Haus \u2013 Frau Kr\u00fcger wird sich riesig freuen!');finQ('einkaeufe')});
+ I('kirche',180,150,'Orgel reparieren',()=>{if(Q.orgel.st==='done'){toast('\ud83c\udfb5 Die Orgel klingt schon wieder wundersch\u00f6n!');return}if(Q.orgel.st!=='active'||Q.orgel.step<1){toast(Q.orgel.st==='offer'?'Die Orgel verstummt \u2013 nimm zuerst den Orgel-Auftrag an (Q).':'Schau nochmal ins Questmen\u00fc (Q) \u2013 du brauchst die Werkzeugkiste.');return}if(!inv.werkzeug){toast('\u274c Du brauchst die Werkzeugkiste.');return}startMG('organ')})}
 function questStep(id,extra){const q=Q[id],def=QUESTS.find(x=>x.id===id);if(q.st!=='active')return;updateTicker();q.step++;const qp=document.getElementById('questPanel');if(qp&&qp.style.display==='block')qp.innerHTML=questPanelHTML();
- if(q.step>=def.steps.length){q.st='done';toast('\ud83c\udf85 '+def.title+' \u2013 ABGESCHLOSSEN!'+(def.main?'':''));beep(880,0.3,'triangle');setTimeout(()=>beep(1170,0.4,'triangle'),180);checkWin()}else{toast('\ud83d\udcdd N\u00e4chster Schritt: '+def.steps[q.step].slice(0,60)+'\u2026');if(extra)extra()}}
+ if(q.step>=def.steps.length){q.st='done';if(id==='glitzer')inv.lupe=0;toast('\ud83c\udf85 '+def.title+' \u2013 ABGESCHLOSSEN!'+(def.main?'':''));beep(880,0.3,'triangle');setTimeout(()=>beep(1170,0.4,'triangle'),180);checkWin()}else{toast('\ud83d\udcdd N\u00e4chster Schritt: '+def.steps[q.step].slice(0,60)+'\u2026');if(extra)extra()}}
 function finQ(id){const def=QUESTS.find(q=>q.id===id);if(Q[id].st==='active'){Q[id].step=def.steps.length-1;questStep(id)}}
 function checkWin(){if(G.flags.winDone)return;const main=QUESTS.filter(q=>q.main);if(main.every(q=>Q[q.id].st==='done')){G.flags.winDone=true;G.screen='win';beep(660,.2);setTimeout(()=>beep(880,.2),200);setTimeout(()=>beep(1320,.5),400)}}
 const INTQ={'Verschneiter Kirchweg':['schaufeln'],'Schneemann bauen':['schneemann'],'Stromkasten':['beleuchtung'],'Postkasten':['zettel','brief'],'Adventskranz':['kranz'],'Weihnachtsbaum':['baum'],'Schreibtisch':['brief'],'Paketabgabe':['einkaeufe'],'Orgel reparieren':['orgel']};
@@ -760,6 +760,7 @@ function updateNPCs(dt){const ts=Math.min(15,Math.max(1,G.speed|0));for(const n 
  if(n.name==='Kater Murr'&&G.katzeSleep>0){n.sleeping=true}else n.sleeping=night;
  if(feast){const t=FEAST[n.name]||{x:560,y:420};n.x=t.x;n.y=t.y;n.walk+=dt*ts*8;continue}
  if(night||n.sleeping){n.walk+=dt*ts*8;continue}
+ if(n.name==='Kater Murr'&&Math.hypot(n.x-G.px,n.y-G.py)<130){n.walk+=dt*ts*8;continue}
  if(!n.pts)continue;const p=n.pts[n.pi],dx=p[0]-n.x,dy=p[1]-n.y,d=Math.hypot(dx,dy);
  if(d<4){n.pi=(n.pi+1)%n.pts.length}else{const st=n.spd*ts*dt/d;const nx=clamp(n.x+dx*st,20,MAPS[n.map].w-20),ny=clamp(n.y+dy*st,20,MAPS[n.map].h-20);if(!collAt(n.map,nx,ny)){n.x=nx;n.y=ny}else{if(!collAt(n.map,nx,n.y))n.x=nx;else if(!collAt(n.map,n.x,ny))n.y=ny;else n.pi=(n.pi+1)%n.pts.length}n.walk+=dt*ts*8}}}
 const FEAST={'Mama':{x:540,y:390},'Papa':{x:710,y:390},'Oma':{x:740,y:440}};
@@ -792,7 +793,7 @@ function updateItems(dt){const m=MAPS[G.map];
    if(it.id==='mandarine'&&Q.nikolaus.st==='active'&&Q.nikolaus.step===1){if(inv.mandarine>=4)questStep('nikolaus');else toast('Mandarine: '+inv.mandarine+'/4')}}}
  if(G.flags.glitterVisible){G.flags.glitterT-=dt;if(G.flags.glitterT<=0){G.flags.glitterVisible=false;MAPS.dorf.items=MAPS.dorf.items.filter(i=>i.id!=='kristall')}}}
 function updateSusp(dt){let rate=0,near=null;
- for(const n of NPCs){if(n.map!==G.map)continue;if(n.name==='Streunerkatze Mimi'&&G.flags.katzeZahm)continue;const d=Math.hypot(n.x-G.px,n.y-G.py),rr=n.sleeping?n.rad*0.6:n.rad;
+ for(const n of NPCs){if(n.map!==G.map)continue;if(n.name==='Streunerkatze Mimi'&&G.flags.katzeZahm)continue;const d=Math.hypot(n.x-G.px,n.y-G.py),rr=n.sleeping?0:n.rad;
   if(d<rr){const f=0.4+0.8*(1-d/rr);let r=2.2*f;if(inv['mütze'])r*=0.65;rate+=r;near=n;n.alert=Math.max(n.alert,1)}}
  if(rate>0){G.susp=Math.min(100,G.susp+rate*dt);G.msg=near?'!':G.msg;if(!(updateSusp.cd>0)){sfxAlert();updateSusp.cd=2.2}}
  if(updateSusp.cd>0)updateSusp.cd-=dt;
@@ -821,7 +822,7 @@ function drawItemSprite(g,it){const b=Math.sin(performance.now()/300+it.x)*3;g.f
 function tryInteract(){if(G.screen!=='play')return;const m=MAPS[G.map];let best=null,bd=60;
  for(const i of m.inter){const d=Math.hypot(i.x-G.px,i.y-G.py);if(d<bd){bd=d;best=i}}
  if(best){best.fn();return}
- for(const n of NPCs){if(n.map!==G.map)continue;const d=Math.hypot(n.x-G.px,n.y-G.py);if(d<(n.name==='Streunerkatze Mimi'?110:56)){talkTo(n);return}}
+ for(const n of NPCs){if(n.map!==G.map)continue;const d=Math.hypot(n.x-G.px,n.y-G.py);if(d<((n.name==='Streunerkatze Mimi'||n.name==='Kater Murr')?110:56)){talkTo(n);return}}
  if(best===null)toast('\u2026')}
 function talkTo(n){if(n.name==='Streunerkatze Mimi'){tameAttempt();return}if(n.name==='Kater Murr'&&inv.maus>0){useItem('maus');return}if(n.name==='Oma'&&inv.zimt>0&&Q.zimt.st==='active'&&Q.zimt.step>=1){inv.zimt--;toast('\ud83e\uddf5 Oma: \u201eZimt! Jetzt kannst die Pl\u00e4tzchenbackstube wieder gl\u00e4nzen, mein Schatz. Danke, Wichtel!\u201c');questStep('zimt');return}
  G.susp=Math.min(96,G.susp+3);n.alert=1;
@@ -829,12 +830,12 @@ function talkTo(n){if(n.name==='Streunerkatze Mimi'){tameAttempt();return}if(n.n
  toast('<b>'+n.name+':</b> '+(says[n.name]||'\u201eHuch! Wer war das denn?\u201c'))}
 function toggleItem(i){const owned=Object.keys(ITEMS).filter(k=>inv[k]>0);const id=owned[i];if(!id)return;useItem(id)}
 function useItem(id){
- if(id==='lupe'){if(G.map!=='dorf'){toast('\ud83d\udd0d Die Lupe ist nur drau\u00dfen im Garten von Haus Keiler hilfreich.');return}
-  if(Math.hypot(G.px-1150,G.py-500)>320){toast('\ud83d\udd0d Zu weit weg \u2013 geh in den Garten von Haus Keiler.');return}
+ if(id==='lupe'){if(G.map!=='dorf'){toast('\ud83d\udd0d Die Lupe ist nur drau\u00dfen im Keiler Garten (rechts neben Haus Keiler) hilfreich.');return}
+  if(Math.hypot(G.px-1360,G.py-330)>320){toast('\ud83d\udd0d Zu weit weg \u2013 geh in den Keiler Garten (rechts neben Haus Keiler).');return}
   if(G.flags.glitterVisible){toast('Die Kristalle sind schon sichtbar!');return}
-  G.flags.glitterVisible=true;G.flags.glitterT=45;[[930,540,'KR1'],[1010,605,'KR2'],[1240,560,'KR3']].forEach(c=>{if(!G.flags.collected.includes(c[2]))MAPS.dorf.items.push({map:'dorf',x:c[0],y:c[1],id:'kristall',rid:c[2]})});toast('\ud83d\udd0d Durch die Lupe glitzern 3 Eiskristalle im Schnee! (45 Sekunden)')}
+  G.flags.glitterVisible=true;G.flags.glitterT=45;[[1335,265,'KR1'],[1390,330,'KR2'],[1340,400,'KR3']].forEach(c=>{if(!G.flags.collected.includes(c[2]))MAPS.dorf.items.push({map:'dorf',x:c[0],y:c[1],id:'kristall',rid:c[2]})});toast('\ud83d\udd0d Durch die Lupe glitzern 3 Eiskristalle im Keiler Garten! (45 Sekunden)')}
  else if(id==='maus'){const kat=NPCs.find(n=>n.name==='Kater Murr');if(kat&&kat.map!==G.map){toast('\ud83d\udc2d Der Kater ist im 1. Stock von Haus Keiler.');return}
-  if(!kat||Math.hypot(kat.x-G.px,kat.y-G.py)>90){toast('\ud83d\udc2d Sei n\u00e4her beim Kater!');return}
+  if(!kat||Math.hypot(kat.x-G.px,kat.y-G.py)>110){toast('\ud83d\udc2d Sei n\u00e4her beim Kater!');return}
   inv.maus--;G.flags.murrFed=true;G.katzeSleep=60;kat.sleeping=true;toast('\ud83d\udc31 Der Kater schnurrt und schl\u00e4ft 60 Sekunden tief und fest!');if(Q.katze.st==='active'&&Q.katze.step>=1)questStep('katze')}
  else if(id==='fisch'||id==='fleisch'){toast('\ud83d\udc1f Fisch/Fleisch sind f\u00fcr Mimi am Eissee (S\u00fcden des Dorfes, Karte M). Geh nah genug heran \u2013 die F\u00fctterung passiert dann automatisch!');return}
  else toast(ITEMS[id].name+': \u201eWird automatisch bei N\u00e4he aufgehoben\u201c')+(id==='mandarine'||id==='kristall'?'':' ')}
@@ -842,10 +843,10 @@ function questPanelHTML(){const main=QUESTS.filter(q=>q.main),nb=QUESTS.filter(q
  const card=q=>{const s=Q[q.id],cnt=s.st==='active'&&q.counter?' <span style="color:#ffd98a">('+Math.min(inv[q.counter.item],q.counter.need)+'/'+q.counter.need+')</span>':'';
   if(s.st==='done')return '<div class="qcard'+(q.main?' main':'')+'"><h3>\u2611 '+q.title+'<span class="tag'+(q.main?'':' nb')+'">'+(q.main?'HAUPT':'NEBEN')+'</span></h3><div class="qst" style="color:#7fd08a">Abgeschlossen \u2713</div></div>';
   let btn=s.st==='offer'?'<button onclick="acceptQuest(\''+q.id+'\')">Annehmen</button>':'<span class="qst">Schritt '+(s.step+1)+'/'+q.steps.length+': '+q.steps[Math.min(s.step,q.steps.length-1)]+(q.counter&&s.step===0?cnt:'')+'</span>';
-  return '<div class="qcard'+(q.main?' main':'')+'"><h3>\u2610 '+q.title+'<span class="tag'+(q.main?'':' nb')+'">'+(q.main?'HAUPT':'NEBEN')+'</span></h3><ul>'+q.steps.map((st,i)=>'<li class="'+(s.st==='active'&&i<s.step?'done':'')+'">'+st+'</li>').join('')+'</ul>'+btn+'</div>'};
+  return '<div class="qcard'+(q.main?' main':'')+'"><h3>\u2610 '+q.title+'<span class="tag'+(q.main?'':' nb')+'">'+(q.main?'HAUPT':'NEBEN')+'</span></h3><ul>'+q.steps.map((st,i)=>'<li class="'+(s.st==='active'&&i<s.step?'done':'')+'">'+(s.st==='active'?(i<s.step?'\u2713 ':'\u2192 '):'')+st+'</li>').join('')+'</ul>'+btn+'</div>'};
  return '<button class="qclose" onclick="toggleQuests()">\u2715 Schlie\u00dfen</button><h2>\ud83d\udcdc Berndts Aufgaben-Liste</h2><p style="text-align:center;font-size:12px;color:#8ea0c0">Alle HAUPT-Quests m\u00fcssen bis Tag 24 fertig sein!</p>'+main.map(card).join('')+'<h2 style="margin-top:14px">\u2728 Nebenquests</h2>'+nb.map(card).join('')}
 function toggleQuests(){const p=document.getElementById('questPanel');if(p.style.display==='block'){p.style.display='none';return}p.style.display='block';p.innerHTML=questPanelHTML()}
-function syncQ(id){const q=Q[id];if(q.st!=='active')return;let ok=false;switch(id){case 'beleuchtung':ok=inv.lichtkette>=5;break;case 'schaufeln':ok=!!inv.schaufel;break;case 'orgel':ok=!!inv.werkzeug;break;case 'glitzer':ok=!!inv.lupe;break;case 'zimt':ok=!!inv.zimt;break;case 'katze':if(G.flags.murrFed){finQ('katze');ok=false}else ok=!!inv.maus;break;case 'kranz':ok=inv.kerze>=4;break;case 'schneemann':ok=!!inv.ast&&!!inv.kohle;break;case 'baum':ok=!!inv.kugel&&!!inv.glocke;break;case 'brief':if(G.flags.letter){finQ('brief');ok=false}else ok=!!inv.brief&&!!inv.stempel;break;case 'zettel':ok=inv.wunschzettel>=5;break;case 'einkaeufe':ok=!!inv.einkaeufe;break;case 'streuner':if(G.flags.katzeZahm){finQ('streuner');ok=false}else ok=!!inv.fisch||!!inv.fleisch;break;case 'nikolaus':if(G.flags.nik){q.step=1;if(inv.mandarine>=4&&!MAPS.haus_og.items.some(i=>i.id==='mandarine'))finQ('nikolaus')}break}if(ok){questStep(id);toast('\u2728 Bereits gefundene Gegenst\u00e4nde z\u00e4hlen automatisch \u2013 n\u00e4chster Schritt freigeschaltet!')}}
+function syncQ(id){const q=Q[id];if(q.st!=='active')return;let ok=false;switch(id){case 'beleuchtung':ok=inv.lichtkette>=5;break;case 'schaufeln':ok=!!inv.schaufel;break;case 'orgel':ok=!!inv.werkzeug;break;case 'glitzer':if(inv.kristall>=3){finQ('glitzer');ok=false}else ok=!!inv.lupe;break;case 'zimt':ok=!!inv.zimt;break;case 'katze':if(G.flags.murrFed){finQ('katze');ok=false}else ok=!!inv.maus;break;case 'kranz':ok=inv.kerze>=4;break;case 'schneemann':ok=!!inv.ast&&!!inv.kohle;break;case 'baum':ok=!!inv.kugel&&!!inv.glocke;break;case 'brief':if(G.flags.letter){finQ('brief');ok=false}else ok=!!inv.brief&&!!inv.stempel;break;case 'zettel':ok=inv.wunschzettel>=5;break;case 'einkaeufe':ok=!!inv.einkaeufe;break;case 'streuner':if(G.flags.katzeZahm){finQ('streuner');ok=false}else ok=!!inv.fisch||!!inv.fleisch;break;case 'nikolaus':if(G.flags.nik){q.step=1;if(inv.mandarine>=4&&!MAPS.haus_og.items.some(i=>i.id==='mandarine'))finQ('nikolaus')}break}if(ok){questStep(id);toast('\u2728 Bereits gefundene Gegenst\u00e4nde z\u00e4hlen automatisch \u2013 n\u00e4chster Schritt freigeschaltet!')}}
 let _tickLast='';
 function updateTicker(){const el=document.getElementById('qaTick');if(!el)return;const act=QUESTS.filter(q=>Q[q.id].st==='active');
  const t=!act.length?'Kein Auftrag aktiv \u2013 Q \u00f6ffnet die Quest-Kiste':act.length===1?((act[0].main?'HAUPT':'Neben')+': '+act[0].title+' \u2013 Schritt '+(Q[act[0].id].step+1)+'/'+act[0].steps.length):((act[0].main?'HAUPT':'Neben')+': '+act[0].title+' \u2013 +'+(act.length-1)+' weitere (Q)');if(t!==_tickLast){_tickLast=t;el.textContent=t}}
@@ -858,7 +859,7 @@ MGS.shovel=mg=>{mg.innerHTML='<h3>\u26cf\ufe0f Kirchweg freischaufeln</h3><b id=
  let t=22,done=false;
  c.onclick=e=>{if(done)return;const r=c.getBoundingClientRect(),mx=(e.clientX-r.left)*500/r.width,my=(e.clientY-r.top)*300/r.height;
   for(const p of piles){if(p.hp>0&&Math.hypot(p.x-mx,p.y-my)<34&&t>0&&!done){p.hp--;beep(300,0.06,'square');
-   if(piles.every(q=>q.hp<=0)){done=true;G.flags.schaufel=true;beep(880,.12,'triangle');setTimeout(()=>beep(1100,.2),120);toast('\u26cf\ufe0f Der Kirchweg ist frei!');
+   if(piles.every(q=>q.hp<=0)){done=true;G.flags.schaufel=true;inv.schaufel=0;beep(880,.12,'triangle');setTimeout(()=>beep(1100,.2),120);toast('\u26cf\ufe0f Der Kirchweg ist frei!');
     finQ('schaufeln');setTimeout(closeMG,700)}}}};
  let last=performance.now();
  const iv=setInterval(()=>{const now=performance.now();t-=(now-last)/1000;last=now;if(t<=0&&!done){clearInterval(iv);toast('\u23f0 Zu langsam! Versuch es nochmal.');closeMG();return}
@@ -878,7 +879,7 @@ MGS.organ=mg=>{mg.innerHTML='<h3>\ud83c\udfb5 Orgel reparieren</h3><p style="fon
  function hit(i){beep(fqs[i],0.2,'triangle');input.push(i);const k=input.length-1;
   if(goal[k]!==i){toast('\u274c Nicht ganz \u2013 schau auf die farbigen Punkte! Nochmal.'),
    input=[],setTimeout(playSeq,600);return}
-  if(input.length===goal.length){rnd++;if(rnd>=2){G.flags.organ=true;beep(392,.4,'triangle');toast('\ud83c\udfb5 Die Orgel klingt wieder wundersch\u00f6n!');finQ('orgel');setTimeout(closeMG,600)}else{toast('\u2713 Richtig! Jetzt die letzte Runde\u2026');setTimeout(next,700)}}}
+  if(input.length===goal.length){rnd++;if(rnd>=2){G.flags.organ=true;inv.werkzeug=0;beep(392,.4,'triangle');toast('\ud83c\udfb5 Die Orgel klingt wieder wundersch\u00f6n!');finQ('orgel');setTimeout(closeMG,600)}else{toast('\u2713 Richtig! Jetzt die letzte Runde\u2026');setTimeout(next,700)}}}
  next()};
 MGS.kranz=mg=>{mg.innerHTML='<h3>\ud83d\udd6b\ufe0f Adventskranz: 4 Kerzen von LINKS nach RECHTS<br>z\u00fcnden!</h3><div id="cans" style="display:flex;justify-content:center;gap:14px"></div><div class="mgbtns"><button class="close" onclick="closeMG()">Sp\u00e4ter</button></div>';
  const cans=mg.querySelector('#cans'),lit=[false,false,false,false];
@@ -889,21 +890,21 @@ MGS.kranz=mg=>{mg.innerHTML='<h3>\ud83d\udd6b\ufe0f Adventskranz: 4 Kerzen von L
 MGS.tree=mg=>{mg.innerHTML='<h3>\ud83c\udf84 Baum schm\u00fccken \u2013 klicke in Reihenfolge:</h3><p style="font-size:13px">1. Kugel \u2192 2. Glocke \u2192 3. Wieder Kugel (Doppelschmuck)</p><div id="orns" style="display:flex;gap:10px;justify-content:center"></div><div class="mgbtns"><button class="close" onclick="closeMG()">Sp\u00e4ter</button></div>';
  const list=['\ud83d\udd34 Kugel','\ud83d\udd14 Glocke','\ud83d\udd34 Kugel 2'],need=[0,1,2],orns=mg.querySelector('#orns');let nextI=0;
  list.forEach((t,i)=>{const b=document.createElement('button');b.className='act';b.textContent=t;b.onclick=()=>{if(i===nextI){nextI++;beep(760+i*120,.15);b.style.outline='3px solid #8fd08f';
-   if(nextI>=3){G.flags.tree=true;toast('\ud83c\udf84 Der Baum erstrahlt im Schmuck!');if(Q.baum.st==='active'){inv.kugel--;finQ('baum')}setTimeout(closeMG,700)}}
+   if(nextI>=3){G.flags.tree=true;toast('\ud83c\udf84 Der Baum erstrahlt im Schmuck!');if(Q.baum.st==='active'){inv.kugel--;inv.glocke--;finQ('baum')}setTimeout(closeMG,700)}}
   else{toast('\u274c Andere Reihenfolge!');nextI=0;nextI=0;[...orns.children].forEach(c=>c.style.outline='none')}};orns.appendChild(b)})};
 MGS.snowman=mg=>{mg.innerHTML='<h3>\u26c4 Schneemann bauen \u2013 3 richtige Entscheidungen:</h3><div id="steps"></div><div class="mgbtns"><button class="close" onclick="closeMG()">Sp\u00e4ter</button></div>';
  const opts=[['Wovon die Nase?',['Karotte','Zweig','Stein'],0],['Was als Hut?',['Eimer','Tannenast-Hut','Filzhut'],1],['Womit die Augen?',['Kohle','Kn\u00f6pfe','Kiesel'],0]],st=0,el=mg.querySelector('#steps');
  const show=()=>{if(st>=3){G.flags.snowman=true;toast('\u26c4 Der Schneemann steht da wie ein kleines Kunstwerk!');if(Q.schneemann.st==='active'){inv.ast--;inv.kohle--;finQ('schneemann')}setTimeout(closeMG,500);return}
-  const o=opts[st];el.innerHTML='<p style="font-size:15px;color:#ffe3a6">'+o[0]+'</p>'+o[1].map((c,i)=>'<button class="wishopt" data-i="'+i+'">'+c+'</button>').join('');
-  [...el.querySelectorAll('button')].forEach(b=>b.onclick=()=>{if(+b.dataset.i===o[2]){st++;beep(700,.1);show()}else{beep(200,.2,'square');toast('\u274c Das passt dem Schneemann nicht\u2026')}})};
+  const o=opts[st];el.innerHTML='<p style="font-size:15px;color:#ffe3a6">'+o[0]+' <span style="color:#8ea0c0;font-size:12px">(Frage '+(st+1)+'/3)</span></p>'+o[1].map((c,i)=>'<button class="wishopt" data-i="'+i+'">'+c+'</button>').join('');
+  [...el.querySelectorAll('button')].forEach(b=>b.onclick=()=>{if(+b.dataset.i===o[2]){st++;beep(700,.1);toast('\u2705 Richtig! ('+st+'/3)');show()}else{beep(200,.2,'square');toast('\u274c Das passt dem Schneemann nicht\u2026')}})};
  show()};
 MGS.letter=mg=>{const wishes=['Ein Schlitten f\u00fcr Finn','Ein Puppenhaus f\u00fcr Luise','Frieden im ganzen Dorf','Neue Orgelpfeifen f\u00fcr die Kirche','W\u00e4rmem\u00fctzen f\u00fcr Oma','Ein USB-Stick'];
  let sel=-1;
  mg.innerHTML='<h3>\u2709\ufe0f Weihnachtsbrief: W\u00e4hle deinen Wunsch</h3><div id="wishes">'+wishes.map((w,i)=>'<button class="wishopt" data-i="'+i+'">'+w+'</button>').join('')+'</div><div class="mgbtns"><button class="act" id="seal" disabled>Siegeln \ud83d\udd10</button><button class="close" onclick="closeMG()">Sp\u00e4ter</button></div>';
  [...mg.querySelectorAll('.wishopt')].forEach(b=>b.onclick=()=>{[...mg.querySelectorAll('.wishopt')].forEach(x=>x.classList.remove('sel'));b.classList.add('sel');sel=+b.dataset.i;mg.querySelector('#seal').disabled=false;beep(600,.08)});
- mg.querySelector('#seal').onclick=()=>{if(sel<0)return;inv.brief--;G.flags.letter=wishes[sel];toast('\ud83e\uddf5 Wunsch versiegelt: '+wishes[sel]+' \u2013 jetzt ab zum Postkasten am Bahnhof!');if(Q.brief.st==='active')questStep('brief');closeMG()}};
+ mg.querySelector('#seal').onclick=()=>{if(sel<0)return;inv.brief--;inv.stempel--;G.flags.letter=wishes[sel];toast('\ud83e\uddf5 Wunsch versiegelt: '+wishes[sel]+' \u2013 jetzt ab zum Postkasten am Bahnhof!');if(Q.brief.st==='active')questStep('brief');closeMG()}};
 let mapOn=false,mmBase=null;const MSC=0.22,MMW=840,MMH=486;
-const MMLBL=[[250,180,560,260,'St. Martins-Kirche'],[860,180,440,260,'Haus Keiler'],[1420,180,460,260,'Weihnachts-Laden'],[2000,180,460,260,'Haus M\u00fcller'],[3200,180,380,260,'Alte Scheune'],[250,1020,560,300,'Bahnhof Frohnau'],[860,1020,560,300,'Haus Kr\u00fcger'],[1600,1020,560,300,'Haus Schulz'],[2260,1020,340,300,'Haus Lehmann'],[2700,1020,400,300,'Haus Sandmeier'],[3380,1020,400,300,'Haus Wattebach']];
+const MMLBL=[[250,180,560,260,'St. Martins-Kirche'],[860,180,440,260,'Haus Keiler'],[1420,180,460,260,'Weihnachts-Laden'],[2000,180,460,260,'Haus M\u00fcller'],[3200,180,380,260,'Alte Scheune'],[250,1020,560,300,'Bahnhof Frohnau'],[860,1020,560,300,'Haus Kr\u00fcger'],[1600,1020,560,300,'Haus Schulz'],[2260,1020,340,300,'Haus Lehmann'],[2700,1020,400,300,'Haus Sandmeier'],[3380,1020,400,300,'Haus Wattebach'],[1300,180,120,260,'Keiler Garten','garden']];
 function buildMiniMap(){mmBase=document.createElement('canvas');mmBase.width=MMW;mmBase.height=MMH;const g=mmBase.getContext('2d');
  g.fillStyle='#dce7f2';g.fillRect(0,0,MMW,MMH);
  g.fillStyle='#8d9aa8';g.fillRect(0,520*MSC,3800*MSC,390*MSC);g.fillRect(3120*MSC,890*MSC,240*MSC,1110*MSC);
@@ -912,7 +913,7 @@ function buildMiniMap(){mmBase=document.createElement('canvas');mmBase.width=MMW
  g.fillStyle='#aebbc9';g.fillRect(0,475*MSC,3800*MSC,44*MSC);g.fillRect(0,915*MSC,3800*MSC,44*MSC);
  g.fillStyle='#a9cbe4';g.beginPath();g.ellipse(1500*MSC,1700*MSC,400*MSC,220*MSC,0,0,7);g.fill();
  g.fillStyle='#eef5fb';g.beginPath();g.moveTo(280*MSC,1880*MSC);g.lineTo(450*MSC,1690*MSC);g.lineTo(640*MSC,1880*MSC);g.closePath();g.fill();
- MMLBL.forEach(b=>{g.fillStyle='#b9c3ce';g.fillRect(b[0]*MSC,b[1]*MSC,b[2]*MSC,b[3]*MSC);g.strokeStyle='#5a6470';g.lineWidth=1;g.strokeRect(b[0]*MSC,b[1]*MSC,b[2]*MSC,b[3]*MSC);g.fillStyle='#22314d';g.font='bold 11px sans-serif';g.textAlign='center';g.fillText(b[4],(b[0]+b[2]/2)*MSC,(b[1]-4)*MSC)});
+ MMLBL.forEach(b=>{const garden=b[5]==='garden';g.fillStyle=garden?'#9dbb87':'#b9c3ce';g.fillRect(b[0]*MSC,b[1]*MSC,b[2]*MSC,b[3]*MSC);g.strokeStyle='#5a6470';g.lineWidth=1;g.strokeRect(b[0]*MSC,b[1]*MSC,b[2]*MSC,b[3]*MSC);g.fillStyle='#22314d';g.font=garden?'bold 9px sans-serif':'bold 11px sans-serif';g.textAlign='center';g.fillText(b[4],(b[0]+b[2]/2)*MSC,garden?(b[1]+b[3]+16)*MSC:(b[1]-4)*MSC)});
  g.textAlign='left';g.fillStyle='#ffd34d';MAPS.dorf.portals.forEach(p=>g.fillRect(p.x*MSC,p.y*MSC,Math.max(p.w,40)*MSC,Math.max(p.h,20)*MSC));}
 function toggleMap(){mapOn=!mapOn;if(mapOn&&!mmBase)buildMiniMap();const mp=document.getElementById('mapPanel');if(mp)mp.style.display=mapOn?'block':'none'}
 function drawMapLive(){if(!mmBase)return;const mc=document.getElementById('mapcv');if(!mc)return;const g=mc.getContext('2d');g.drawImage(mmBase,0,0);
@@ -978,8 +979,8 @@ function drawIntro(g){const t=G.introT||0,tn=performance.now();g.save();
   drawRR(g,px2-10,py2-30,20,8,2,'#c92f2f');
   g.save();g.translate(px2,py2);g.scale(0.85,0.85);drawElf(g,0,0,ft*12);g.restore();
   g.fillStyle='rgba(210,225,245,.4)';for(let i=0;i<22;i++){g.fillRect((i*173+Math.sin(tn/700+i)*20)%960,(i*97+tn/14)%600,2,7)}}
- g.fillStyle='#ffe9b0';g.font='12px sans-serif';g.textAlign='center';if(G.introRoof)drawIntroRoofs(g,tn);
- g.fillStyle='#ffe9b0';g.font='12px sans-serif';g.textAlign='center';g.fillText(G.introRoof?'Leertaste = Springen \u2013 andere Taste = \u00fcberspringen':'Beliebige Taste \u2013 \u00fcberspringen',480,590);g.textAlign='left';g.restore()}
+ if(G.introRoof)drawIntroRoofs(g,tn);
+ g.textAlign='center';g.fillStyle='rgba(10,18,34,.82)';g.fillRect(200,562,560,32);g.strokeStyle='#ffd34d';g.lineWidth=2;g.strokeRect(200,562,560,32);g.fillStyle='#ffffff';g.font='bold 15px sans-serif';g.fillText(G.introRoof?'LEERTASTE = Springen \u2013 andere Taste = \u00fcberspringen':'Beliebige Taste = \u00fcberspringen',480,583);g.textAlign='left';g.restore()}
 function finishIntro(){G.screen='play';G.introT=0;G.introRoof=null;G.map='dorf';G.px=470;G.py=470;G.walk=0;toast('\ud83c\udf84 Frohe Adventszeit, Berndt \u2013 die Hauptquests warten bis Tag 24!')}
 function drawIntroRoofs(g,tn){const R=G.introRoof,PL=[[0,300,400],[390,660,356],[750,1040,400]];
  if(R.last){const dt2=Math.min(0.05,Math.max(0.008,(tn-R.last)/1000));R.last=tn;
