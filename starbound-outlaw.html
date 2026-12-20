@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Starbound Outlaw — 2D</title>
+<style>
+html,body{margin:0;padding:0;background:#0b1220;color:#e8f0ff;font-family:'Segoe UI',system-ui,sans-serif;overflow:hidden}
+#wrap{position:relative;width:100vw;height:100vh;display:flex;align-items:center;justify-content:center}
+canvas#game{background:#0b1220;box-shadow:0 0 60px #000a;border-radius:6px;max-width:100vw;max-height:100vh}
+#toolbar{position:fixed;top:8px;right:10px;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;z-index:20;max-width:830px}
+#toolbar button{background:#1d2b4a;color:#ffe9b0;border:1px solid #345;border-radius:8px;padding:6px 10px;cursor:pointer;font-size:13px}
+#toolbar button:hover{background:#2a3d68}
+.panel{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:640px;max-height:80vh;overflow:auto;background:#142038f2;border:2px solid #c9a15a;border-radius:14px;padding:16px 20px;z-index:40;display:none}
+.panel h2{margin:4px 0 10px;color:#ffd98a;text-align:center}
+.qcard{border:1px solid #35507e;border-radius:10px;padding:9px 12px;margin:8px 0;background:#0f1a30}
+.qcard.main{border-color:#d4574f}
+.qcard h3{margin:0 0 4px;font-size:15px;color:#ffe3a6}
+.qcard .tag{font-size:11px;padding:1px 7px;border-radius:8px;background:#7a3230;margin-left:6px;vertical-align:1px}
+.qcard .tag.nb{background:#2c5a7a}
+.qcard .objective{font-size:13px;color:#cfe0ff;margin:4px 0}
+.qcard .status{font-size:12px;color:#ffd98a;margin-top:4px}
+.panel button,.dlgbtn{background:#3d7a3f;color:#fff;border:none;border-radius:6px;padding:7px 12px;cursor:pointer;font-size:13px;margin:4px}
+.panel button.secondary,.dlgbtn.secondary{background:#41341f;border:1px solid #a8874f;color:#ffd98a}
+.panel button:disabled{background:#2a3652;color:#8ea0c0;cursor:default}
+#mapPanel{position:fixed;left:50%;top:64px;transform:translateX(-50%);z-index:26;display:none;border:2px solid #c9a15a;border-radius:12px;background:#14204aaa;padding:6px}
+#mapcv{display:block;border-radius:8px;max-width:90vw;max-height:70vh}
+#toasts{position:fixed;left:50%;bottom:130px;transform:translateX(-50%);z-index:30;pointer-events:none;text-align:center}
+.toast{display:inline-block;background:#132241e8;border:1px solid #c9a15a;color:#ffe9b0;padding:8px 16px;border-radius:10px;margin-top:6px;font-size:14px;animation:tfade 3.2s forwards}
+@keyframes tfade{0%{opacity:0;transform:translateY(8px)}10%{opacity:1;transform:none}80%{opacity:1}100%{opacity:0}}
+#loadfile{display:none}
+</style>
+</head>
+<body>
+<div id="wrap"><canvas id="game" width="960" height="600"></canvas></div>
+<div id="toolbar">
+  <button id="btnMusic">🎵 Music: off</button>
+  <button id="btnSpeed">⏩ Time ×1</button>
+  <button id="btnQuests">📜 Quests (Q)</button>
+  <button id="btnMap">🗺 Galaxy (M)</button>
+  <button id="btnSave">💾 Save file</button>
+  <button id="btnLoad">📂 Load file</button>
+</div>
+<div id="mapPanel"><canvas id="mapcv" width="840" height="486"></canvas></div>
+<div id="questPanel" class="panel"></div>
+<div id="dialoguePanel" class="panel"></div>
+<div id="toasts"></div>
+<input type="file" id="loadfile" accept=".json">
+<script>
+(() => {
+'use strict';
+const W=960,H=600,WORLD_W=1600,WORLD_H=1000;
+const cv=document.getElementById('game'),ctx=cv.getContext('2d');
+const mapCv=document.getElementById('mapcv'),mapCtx=mapCv.getContext('2d');
+const questPanel=document.getElementById('questPanel'),mapPanel=document.getElementById('mapPanel'),dialoguePanel=document.getElementById('dialoguePanel');
+const toastBox=document.getElementById('toasts'),loadFile=document.getElementById('loadfile');
+const clamp=(v,a,b)=>v<a?a:v>b?b:v;
+const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+const norm=(x,y)=>{const l=Math.hypot(x,y)||1;return{x:x/l,y:y/l}};
+function mulberry(seed){return function(){seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function toast(msg){const d=document.createElement('div');d.className='toast';d.textContent=msg;toastBox.appendChild(d);setTimeout(()=>d.remove(),3300)}
+let audioCtx=null;
+function beep(freq,dur,type,vol){try{audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type=type||'sine';o.frequency.value=freq;g.gain.value=vol||.04;o.connect(g);g.connect(audioCtx.destination);o.start();g.gain.exponentialRampToValueAtTime(.0001,audioCtx.currentTime+(dur||.15));o.stop(audioCtx.currentTime+(dur||.15))}catch(e){}}
+const PLANET_DEFS=[
+ {name:'Vareth Prime',biome:'desert',ground:'#8a5a3c',ground2:'#5d3d2c',accent:'#ffb347',a:'Credit Ore',b:'Ion Crystal',weather:'sand',economy:1.2,factionA:'Free Traders',factionB:'Dust Syndicate'},
+ {name:'Nyx-7',biome:'ice',ground:'#9fd8e8',ground2:'#5f8fa8',accent:'#67e8ff',a:'Frost Crystal',b:'Neon Ice',weather:'snow',economy:.8,factionA:'Frost Collective',factionB:'Nyx Cartel'},
+ {name:'Kharos',biome:'volcanic',ground:'#4a2f2f',ground2:'#2b1d1d',accent:'#ff5a3c',a:'Magma Core',b:'Obsidian',weather:'ash',economy:1.4,factionA:'Ember Guild',factionB:'Kharos Legion'},
+ {name:'Elysion',biome:'jungle',ground:'#3f6b4a',ground2:'#24452f',accent:'#b8f26a',a:'Bio Resin',b:'Sun Seed',weather:'spores',economy:1.0,factionA:'Verdant Pact',factionB:'Elysion Court'},
+ {name:'Dravok',biome:'ocean',ground:'#2f5f7a',ground2:'#1d3b52',accent:'#4fd8ff',a:'Pearl Shell',b:'Pressure Salt',weather:'rain',economy:.9,factionA:'Tide Brothers',factionB:'Dravok Fleet'},
+ {name:'Thalassa',biome:'tundra',ground:'#b8c8d8',ground2:'#718499',accent:'#e8f6ff',a:'Glacier Ice',b:'Aurora Fiber',weather:'snow',economy:1.1,factionA:'Aurora Watch',factionB:'Thalassa Compact'},
+ {name:'Cryon',biome:'crystal',ground:'#6a5a9a',ground2:'#3d315f',accent:'#d8b4ff',a:'Cryo Shard',b:'Prism Dust',weather:'crystals',economy:1.5,factionA:'Prism Court',factionB:'Cryon Union'},
+ {name:'Vexx',biome:'toxic',ground:'#5f7a3f',ground2:'#34452a',accent:'#b6ff4a',a:'Toxic Bloom',b:'Venom Sac',weather:'acid',economy:.7,factionA:'Vexx Brood',factionB:'Vexx Freeholders'},
+ {name:'Orinth',biome:'forest',ground:'#2f5a4a',ground2:'#1d3b32',accent:'#6affc8',a:'Heart Wood',b:'Spore Lamp',weather:'leaves',economy:1.0,factionA:'Orinth Canopy',factionB:'Orinth Syndicate'},
+ {name:'Zyrak',biome:'storm',ground:'#4a4a6a',ground2:'#2a2a42',accent:'#ffff6a',a:'Storm Coil',b:'Thunder Glass',weather:'lightning',economy:1.3,factionA:'Storm Chasers',factionB:'Zyrak Court'},
+ {name:'Helion',biome:'desert',ground:'#a86a3f',ground2:'#6a402a',accent:'#ffd36a',a:'Solar Salt',b:'Helium Flame',weather:'sand',economy:1.4,factionA:'Helion Compact',factionB:'Helion Raiders'},
+ {name:'Morvane',biome:'shadow',ground:'#3a3a4a',ground2:'#222232',accent:'#b48cff',a:'Void Moss',b:'Night Glass',weather:'fog',economy:.8,factionA:'Morvane Veil',factionB:'Morvane Hand'},
+ {name:'Kessara',biome:'crystal',ground:'#4a6a7a',ground2:'#2d424f',accent:'#8fffff',a:'Kessa Prism',b:'Echo Dust',weather:'crystals',economy:1.2,factionA:'Kessara Choir',factionB:'Kessara Free Companies'},
+ {name:'Umbra',biome:'dark',ground:'#2a2a35',ground2:'#17171f',accent:'#ff4a6a',a:'Umbra Bloom',b:'Shadow Iron',weather:'darkness',economy:.6,factionA:'Umbra Court',factionB:'Umbra Outlaws'},
+ {name:'Targon',biome:'volcanic',ground:'#6a3a2a',ground2:'#3d211a',accent:'#ff8a3c',a:'Targore Alloy',b:'Ember Core',weather:'embers',economy:1.5,factionA:'Targon Forge',factionB:'Targon Marauders'},
+ {name:'Auralis',biome:'garden',ground:'#5a7a4a',ground2:'#354d2f',accent:'#fff29a',a:'Auralis Bloom',b:'Golden Pollen',weather:'pollen',economy:1.1,factionA:'Auralis Garden',factionB:'Auralis Court'},
+ {name:'Nexum',biome:'neutral',ground:'#4a5a6a',ground2:'#2d3742',accent:'#8fd8ff',a:'Nexum Circuit',b:'Neutral Alloy',weather:'static',economy:1.0,factionA:'Nexum Exchange',factionB:'Nexum Wardens'},
+ {name:'Borean',biome:'ice',ground:'#a8c8e8',ground2:'#6a86a8',accent:'#d8f4ff',a:'Borean Pearl',b:'Frozen Lightning',weather:'snow',economy:.9,factionA:'Borean Guard',factionB:'Borean Freezers'},
+ {name:'Rhydd',biome:'fungal',ground:'#6a4a6a',ground2:'#402d42',accent:'#ff8ae8',a:'Rhydd Cap',b:'Mycelial Silk',weather:'spores',economy:.8,factionA:'Rhydd Mycelium',factionB:'Rhydd Court'},
+ {name:'The Last Reach',biome:'void',ground:'#1f2a3a',ground2:'#111822',accent:'#ffffff',a:'Last Light',b:'Event Horizon',weather:'void',economy:2.0,factionA:'Reach Survivors',factionB:'Last Reach Authority'}
+];
+const ITEM_DEFS={medkit:{name:'Medkit',col:'#7fd08a'},fuel:{name:'Fuel Cell',col:'#ffb347'},scrap:{name:'Scrap',col:'#9fb6cc'}};
+PLANET_DEFS.forEach((d,i)=>{ITEM_DEFS[`r${i}a`]={name:d.a,col:d.accent};ITEM_DEFS[`r${i}b`]={name:d.b,col:d.ground2}});
+const itemName=k=>ITEM_DEFS[k]?ITEM_DEFS[k].name:k;
+const itemColor=k=>ITEM_DEFS[k]?ITEM_DEFS[k].col:'#ffffff';
+const FIRST=['Vey','Sera','Dax','Mira','Jon','Tala','Rook','Ilya','Kade','Nox','Lyra','Bram'];
+const LAST=['Voss','Kane','Rho','Sato','Venn','Quill','Mara','Draek','Sol','Kess'];
+function makeQuests(pi){
+ const d=PLANET_DEFS[pi],kind=pi%4;
+ const main={id:`p${pi}main`,planet:pi,main:true,status:'available',progress:0,reward:500+pi*25,giver:'Leader'};
+ if(kind===0)Object.assign(main,{type:'kill',target:'raider',need:1,title:`Bounty: ${d.factionB} raider`});
+ if(kind===1)Object.assign(main,{type:'visit',target:'facility',need:1,title:'Investigate the abandoned facility'});
+ if(kind===2)Object.assign(main,{type:'talk',target:'scientist',need:1,title:'Rescue the scientist'});
+ if(kind===3)Object.assign(main,{type:'visit',target:'hidden',need:1,title:'Discover the hidden site'});
+ const side1={id:`p${pi}side1`,planet:pi,main:false,status:'available',progress:0,reward:150+pi*10,giver:'Merchant',type:'collect',target:`r${pi}a`,need:3,title:`Collect ${d.a}`};
+ const side2=pi%2===0?{id:`p${pi}side2`,planet:pi,main:false,status:'available',progress:0,reward:200+pi*10,giver:'Mechanic',type:'talk',target:'mechanic',need:1,title:'Speak with the mechanic'}:{id:`p${pi}side2`,planet:pi,main:false,status:'available',progress:0,reward:200+pi*10,giver:'Mechanic',type:'visit',target:'wreck',need:1,title:'Explore the wreck'};
+ return [main,side1,side2];
+}
+const quests=PLANET_DEFS.flatMap((_,i)=>makeQuests(i));
+const getQuest=id=>quests.find(q=>q.id===id);
+const state={planet:0,player:{x:820,y:500,health:100,maxHealth:100,credits:100,fuel:100,damage:25,level:1,xp:0,armor:0,weapon:0,facing:0,cooldown:0},inventory:{medkit:1,fuel:1},flags:{},collected:{},time:30,speed:1,reputation:0,encounterTimer:25,selected:0};
+let world=null,camera={x:0,y:0},keys=new Set(),mouse={x:W/2,y:H/2},activeNpc=null,enemyCounter=0,musicOn=false,musicTimer=null,musicStep=0;
+const player=state.player;
+function itemEntries(){return Object.keys(state.inventory).filter(k=>state.inventory[k]>0)}
+function questObjective(q){
+ if(q.type==='collect')return `Collect ${q.need} × ${itemName(q.target)} (${q.progress}/${q.need})`;
+ if(q.type==='kill')return `Defeat the raider (${q.progress}/${q.need})`;
+ if(q.type==='visit')return `Explore ${q.target==='facility'?'the abandoned facility':q.target==='hidden'?'the hidden site':'the wreck'} (${q.progress}/${q.need})`;
+ return `Talk to the ${q.target} (${q.progress}/${q.need})`;
+}
+function completeQuest(q){
+ if(q.status==='done')return;
+ q.status='done';q.progress=q.need;
+ state.player.credits+=q.reward;state.player.xp+=60;state.reputation++;
+ toast(`Quest complete: ${q.title}  +${q.reward} Cr`);beep(660,.12,'triangle',.05);beep(880,.18,'triangle',.05);
+ while(state.player.xp>=state.player.level*100){state.player.xp-=state.player.level*100;state.player.level++;state.player.maxHealth+=10;state.player.health=state.player.maxHealth;state.player.damage+=5;toast(`Level ${state.player.level}: max HP and blaster damage increased`)}
+ autoSave();
+}
+function progressQuests(type,target,amount=1){
+ for(const q of quests){if(q.planet!==state.planet||q.status!=='active'||q.type!==type||q.target!==target)continue;q.progress=Math.min(q.need,q.progress+amount);if(q.progress>=q.need)completeQuest(q)}
+}
+function syncQuest(q){
+ if(q.type==='collect')q.progress=Math.min(q.need,state.inventory[q.target]||0);
+ if(q.type==='visit'&&state.flags[`visited_p${q.planet}_${q.target}`])q.progress=q.need;
+ if(q.type==='talk'&&state.flags[`talked_p${q.planet}_${q.target}`])q.progress=q.need;
+ if(q.type==='kill'&&state.flags[`killed_p${q.planet}_${q.target}`])q.progress=q.need;
+}
+function acceptQuest(q){
+ q.status='active';syncQuest(q);
+ if(q.type==='kill'&&q.progress<q.need)spawnQuestEnemy(q);
+ if(q.progress>=q.need)completeQuest(q);else toast(`Quest accepted: ${q.title}`);
+ autoSave();
+}
+function declineQuest(q){q.status='declined';state.flags[`declined_${q.id}`]=true;state.reputation--;toast(`Contract refused: ${q.title}`);autoSave()}
+function makeEnemy(x,y,tag,questId){
+ const quest=questId?getQuest(questId):null;
+ return{id:`enemy${enemyCounter++}`,x,y,homeX:x,homeY:y,tag,questId,health:quest?120:60,maxHealth:quest?120:60,speed:quest?90:70,cooldown:1+Math.random(),damage:quest?12:8};
+}
+function spawnQuestEnemy(q){if(!world||world.enemies.some(e=>e.questId===q.id))return;world.enemies.push(makeEnemy(1200,650,'raider',q.id))}
+function pointBlocked(x,y,r=18,buildings=null){const list=buildings||(world?world.buildings:[]);for(const b of list){const nx=clamp(x,b.x,b.x+b.w),ny=clamp(y,b.y,b.y+b.h);if(Math.hypot(x-nx,y-ny)<r)return true}return false}
+function generateWorld(pi){
+ const def=PLANET_DEFS[pi],rng=mulberry(9000+pi*131);
+ const buildings=[
+  {x:620,y:380,w:180,h:120,label:'Trading Post',color:'#26384a',accent:def.accent},
+  {x:900,y:360,w:160,h:130,label:'Habitat',color:'#2d3045',accent:def.accent},
+  {x:650,y:580,w:150,h:110,label:'Workshop',color:'#253b3a',accent:def.accent},
+  {x:920,y:590,w:170,h:120,label:'Barracks',color:'#3a2d3a',accent:def.accent},
+  {x:1260,y:180,w:220,h:160,label:'Abandoned Facility',color:'#1a2230',accent:'#ff5a5a'},
+  {x:180,y:740,w:160,h:120,label:'Hidden Site',color:'#202a24',accent:def.accent},
+  {x:1180,y:720,w:180,h:130,label:'Wreck',color:'#302a24',accent:'#ffb347'}
+ ];
+ const names=()=>`${FIRST[Math.floor(rng()*FIRST.length)]} ${LAST[Math.floor(rng()*LAST.length)]}`;
+ const npcs=[
+  {role:'Leader',name:names(),x:780,y:520,homeX:960,homeY:520,workX:780,workY:520,questId:`p${pi}main`,color:'#d4574f'},
+  {role:'Merchant',name:names(),x:860,y:520,homeX:860,homeY:620,workX:860,workY:520,questId:`p${pi}side1`,color:'#ffb347'},
+  {role:'Mechanic',name:names(),x:820,y:550,homeX:620,homeY:540,workX:820,workY:550,questId:`p${pi}side2`,color:'#67e8ff'},
+  {role:'Scientist',name:names(),x:1120,y:540,homeX:1120,homeY:620,workX:1120,workY:540,questId:null,color:'#b48cff'},
+  {role:'Pilot',name:names(),x:700,y:540,homeX:700,homeY:700,workX:700,workY:540,questId:null,color:'#7fd08a'}
+ ];
+ const items=[];
+ for(let j=0;j<18;j++){
+  let x=100+rng()*1400,y=100+rng()*800, tries=0;
+  while(pointBlocked(x,y,24,buildings)&&tries++<20){x=100+rng()*1400;y=100+rng()*800}
+  if(pointBlocked(x,y,24,buildings))continue;
+  const roll=rng(),type=roll<.38?`r${pi}a`:roll<.72?`r${pi}b`:roll<.9?'scrap':'medkit';
+  items.push({id:`p${pi}item${j}`,x,y,type,collected:!!state.collected[`p${pi}item${j}`]});
+ }
+ const pois=[
+  {id:'facility',x:1370,y:370,r:75,label:'Abandoned Facility'},
+  {id:'hidden',x:260,y:890,r:70,label:'Hidden Discovery'},
+  {id:'wreck',x:1270,y:880,r:70,label:'Wreck'}
+ ];
+ const enemies=[];
+ const main=getQuest(`p${pi}main`);
+ if(main.type==='kill'&&main.status==='active')enemies.push(makeEnemy(1200,650,'raider',main.id));
+ for(let j=0;j<2;j++)enemies.push(makeEnemy(250+rng()*1100,180+rng()*650,'wild',null));
+ const wildlife=[];
+ for(let j=0;j<7;j++)wildlife.push({x:150+rng()*1300,y:150+rng()*700,angle:rng()*Math.PI*2,timer:rng()*3,type:j%2?'grazer':'flyer'});
+ const decor=[];
+ for(let j=0;j<90;j++){const x=60+rng()*(WORLD_W-120),y=60+rng()*(WORLD_H-120);if(!pointBlocked(x,y,12,buildings))decor.push({x,y,r:4+rng()*12,type:rng()>.5?'rock':'plant'})}
+ const weather=[];
+ for(let j=0;j<90;j++)weather.push({x:rng()*W,y:rng()*H,s:30+rng()*90,o:.2+rng()*.5,size:1+rng()*2});
+ return{pi,def,buildings,npcs,items,pois,enemies,wildlife,decor,weather,ship:{x:820,y:740}};
+}
+function collides(x,y,r){
+ if(x<r||x>WORLD_W-r||y<r||y>WORLD_H-r)return true;
+ return pointBlocked(x,y,r);
+}
+function daylight(){return .5+.5*Math.sin(state.time*Math.PI*2/120)}
+function isDay(){return daylight()>.5}
+function anyPanelOpen(){return questPanel.style.display==='block'||mapPanel.style.display==='block'||dialoguePanel.style.display==='block'}
+function closePanels(){questPanel.style.display='none';mapPanel.style.display='none';dialoguePanel.style.display='none';activeNpc=null}
+function nearest(list,range){let best=null,bestD=range;for(const obj of list){const d=dist(player,obj);if(d<bestD){bestD=d;best=obj}}return best}
+function getInteraction(){
+ const item=nearest(world.items.filter(i=>!i.collected),42);if(item)return{type:'item',obj:item,text:`E — Pick up ${itemName(item.type)}`};
+ const npc=nearest(world.npcs,62);if(npc)return{type:'npc',obj:npc,text:`E — Talk to ${npc.name} (${npc.role})`};
+ const poi=nearest(world.pois,90);if(poi)return{type:'poi',obj:poi,text:`E — Explore ${poi.label}`};
+ if(dist(player,world.ship)<85)return{type:'ship',obj:world.ship,text:'E — Open galaxy map / ship travel'};
+ return null;
+}
+function pickupItem(item){
+ item.collected=true;state.collected[item.id]=true;state.inventory[item.type]=(state.inventory[item.type]||0)+1;
+ toast(`Picked up ${itemName(item.type)}`);beep(520,.08,'square',.04);progressQuests('collect',item.type,1);autoSave();
+}
+function visitPoi(poi){
+ state.flags[`visited_p${state.planet}_${poi.id}`]=true;progressQuests('visit',poi.id,1);toast(`${poi.label} explored`);beep(330,.15,'sine',.04);autoSave();
+}
+function talkTo(npc){
+ activeNpc=npc;state.flags[`talked_p${state.planet}_${npc.role}`]=true;progressQuests('talk',npc.role,1);
+ const q=npc.questId?getQuest(npc.questId):null;
+ let text='Good hunting, outlaw.';
+ if(q){
+  if(q.status==='available')text=`I have a contract for you: ${q.title}. Reward: ${q.reward} Cr.`;
+  if(q.status==='active')text=`Contract active: ${questObjective(q)}`;
+  if(q.status==='done')text='You finished my contract. The faction remembers that.';
+  if(q.status==='declined')text='You refused this contract before. I remember your decision.';
+ }
+ if(npc.role==='Scientist')text='The facility is unstable. If you find my notes, bring them back.';
+ dialoguePanel.innerHTML=`<h2>${npc.name} — ${npc.role}</h2><div class="qcard"><div class="objective">${text}</div>${q?`<div class="status">${q.status==='available'?'Contract available':q.status==='active'?questObjective(q):q.status}</div>`:''}</div><div id="dlgActions"></div>`;
+ dialoguePanel.style.display='block';
+ const actions=document.getElementById('dlgActions');
+ if(q&&q.status==='available'){
+  const accept=document.createElement('button');accept.textContent='Accept';accept.onclick=()=>{acceptQuest(q);closePanels()};actions.appendChild(accept);
+  const decline=document.createElement('button');decline.textContent='Decline';decline.className='secondary';decline.onclick=()=>{declineQuest(q);closePanels()};actions.appendChild(decline);
+ }
+ if(npc.role==='Merchant'){const b=document.createElement('button');b.textContent='Trade';b.onclick=()=>showTrade(npc);actions.appendChild(b)}
+ if(npc.role==='Mechanic'){const b=document.createElement('button');b.textContent='Craft';b.onclick=()=>showCraft(npc);actions.appendChild(b)}
+ const close=document.createElement('button');close.textContent='Close';close.className='secondary';close.onclick=closePanels;actions.appendChild(close);
+}
+function showTrade(npc){
+ activeNpc=npc;const def=world.def,pi=state.planet;
+ const price=(base)=>Math.round(base*(state.reputation<0?1.2:1));
+ dialoguePanel.innerHTML=`<h2>${npc.name} — Trade</h2><div class="qcard"><div class="objective">Credits: ${player.credits}  |  Reputation: ${state.reputation}</div></div><div id="tradeActions"></div>`;
+ dialoguePanel.style.display='block';const actions=document.getElementById('tradeActions');
+ const add=(label,fn,secondary)=>{const b=document.createElement('button');b.textContent=label;if(secondary)b.className='secondary';b.onclick=fn;actions.appendChild(b)};
+ add(`Buy Medkit — ${price(50)} Cr`,()=>buyItem('medkit',price(50)));
+ add(`Buy Fuel Cell — ${price(30)} Cr`,()=>buyItem('fuel',price(30)));
+ add(`Armor Upgrade — ${price(200)} Cr`,()=>buyUpgrade('armor',price(200)));
+ add(`Blaster Upgrade — ${price(250)} Cr`,()=>buyUpgrade('weapon',price(250)));
+ for(const key of [`r${pi}a`,`r${pi}b`,'scrap']){const value=Math.round((key==='scrap'?12:20)*def.economy*(state.reputation<0 ? 0.8 : 1));add(`Sell ${itemName(key)} — +${value} Cr`,()=>sellItem(key,value),true)}
+ const close=document.createElement('button');close.textContent='Back';close.className='secondary';close.onclick=()=>talkTo(npc);actions.appendChild(close);
+}
+function buyItem(type,price){if(player.credits<price){toast('Not enough credits');return}player.credits-=price;state.inventory[type]=(state.inventory[type]||0)+1;toast(`Bought ${itemName(type)}`);showTrade(activeNpc)}
+function buyUpgrade(type,price){if(player.credits<price){toast('Not enough credits');return}player.credits-=price;if(type==='armor'){player.armor++;player.maxHealth+=20;player.health+=20;toast('Armor upgraded')}else{player.weapon++;player.damage+=5;toast('Blaster upgraded')}showTrade(activeNpc)}
+function sellItem(type,value){if(!state.inventory[type]){toast('Nothing to sell');return}state.inventory[type]--;player.credits+=value;toast(`Sold ${itemName(type)} for ${value} Cr`);showTrade(activeNpc)}
+function showCraft(npc){
+ activeNpc=npc;const pi=state.planet,def=world.def,a=`r${pi}a`,b=`r${pi}b`;
+ dialoguePanel.innerHTML=`<h2>${npc.name} — Crafting</h2><div class="qcard"><div class="objective">Medkit: 2 × ${def.a} + 1 × ${def.b}<br>Fuel Cell: 3 × Scrap</div></div><div id="craftActions"></div>`;
+ dialoguePanel.style.display='block';const actions=document.getElementById('craftActions');
+ const add=(label,fn)=>{const b=document.createElement('button');b.textContent=label;b.onclick=fn;actions.appendChild(b)};
+ add('Craft Medkit',()=>craft('medkit'));add('Craft Fuel Cell',()=>craft('fuel'));
+ const close=document.createElement('button');close.textContent='Back';close.className='secondary';close.onclick=()=>talkTo(npc);actions.appendChild(close);
+}
+function craft(type){
+ const pi=state.planet,a=`r${pi}a`,b=`r${pi}b`;
+ if(type==='medkit'){
+  if((state.inventory[a]||0)<2||(state.inventory[b]||0)<1){toast(`Need 2 × ${itemName(a)} and 1 × ${itemName(b)}`);return}
+  state.inventory[a]-=2;state.inventory[b]-=1;state.inventory.medkit=(state.inventory.medkit||0)+1;toast('Crafted Medkit');
+ }else{
+  if((state.inventory.scrap||0)<3){toast('Need 3 × Scrap');return}
+  state.inventory.scrap-=3;state.inventory.fuel=(state.inventory.fuel||0)+1;toast('Crafted Fuel Cell');
+ }
+ beep(440,.12,'square',.04);showCraft(activeNpc);autoSave();
+}
+function interact(){
+ const hit=getInteraction();if(!hit){toast('Nothing nearby');return}
+ if(hit.type==='item')pickupItem(hit.obj);
+ if(hit.type==='npc')talkTo(hit.obj);
+ if(hit.type==='poi')visitPoi(hit.obj);
+ if(hit.type==='ship')toggleMap();
+}
+function shootAt(tx,ty){
+ if(player.cooldown>0||anyPanelOpen())return;
+ const dir=norm(tx-player.x,ty-player.y);player.facing=Math.atan2(dir.y,dir.x);player.cooldown=.25;
+ bulletsPush({x:player.x+dir.x*24,y:player.y+dir.y*24,vx:dir.x*520,vy:dir.y*520,life:1.2,damage:player.damage,friendly:true});
+ beep(180,.07,'sawtooth',.035);
+}
+const bullets=[];
+function bulletsPush(b){bullets.push(b)}
+function spawnEnemyBullet(enemy){const dir=norm(player.x-enemy.x,player.y-enemy.y);bulletsPush({x:enemy.x,y:enemy.y,vx:dir.x*260,vy:dir.y*260,life:2.2,damage:enemy.damage,friendly:false})}
+function killEnemy(enemy){
+ player.credits+=enemy.tag==='raider'?150:40;
+ state.flags[`killed_p${state.planet}_${enemy.tag}`]=true;
+ if(enemy.questId){const q=getQuest(enemy.questId);state.flags[`killed_p${state.planet}_${q.target}`]=true;progressQuests('kill',q.target,1)}
+ toast(`${enemy.tag==='raider'?'Raider':'Hostile'} eliminated  +${enemy.tag==='raider'?150:40} Cr`);beep(120,.15,'sawtooth',.05);autoSave();
+}
+function playerDown(){player.health=player.maxHealth;player.credits=Math.max(0,player.credits-20);player.x=820;player.y=500;bullets.length=0;world=generateWorld(state.planet);toast('You were eliminated. Respawned at the settlement with a 20 Cr penalty.')}
+function updatePlayer(dt){
+ let dx=0,dy=0;
+ if(keys.has('KeyW')||keys.has('ArrowUp'))dy-=1;if(keys.has('KeyS')||keys.has('ArrowDown'))dy+=1;if(keys.has('KeyA')||keys.has('ArrowLeft'))dx-=1;if(keys.has('KeyD')||keys.has('ArrowRight'))dx+=1;
+ if(dx||dy){const dir=norm(dx,dy),speed=180,nextX=player.x+dir.x*speed*dt,nextY=player.y+dir.y*speed*dt;if(!collides(nextX,player.y,18))player.x=nextX;if(!collides(player.x,nextY,18))player.y=nextY;player.facing=Math.atan2(dir.y,dir.x)}
+ player.cooldown=Math.max(0,player.cooldown-dt);
+ camera.x=clamp(player.x-W/2,0,WORLD_W-W);camera.y=clamp(player.y-H/2,0,WORLD_H-H);
+}
+function updateNPCs(dt){for(const npc of world.npcs){const target=isDay()?{x:npc.workX,y:npc.workY}:{x:npc.homeX,y:npc.homeY};const d=Math.hypot(target.x-npc.x,target.y-npc.y);if(d>4){npc.x+=(target.x-npc.x)/d*24*dt;npc.y+=(target.y-npc.y)/d*24*dt}}}
+function updateEnemies(dt){
+ for(const enemy of world.enemies){
+  enemy.cooldown-=dt;const d=dist(enemy,player);
+  if(d<450){if(d>110){const dir=norm(player.x-enemy.x,player.y-enemy.y),nextX=enemy.x+dir.x*enemy.speed*dt,nextY=enemy.y+dir.y*enemy.speed*dt;if(!collides(nextX,enemy.y,16))enemy.x=nextX;if(!collides(enemy.x,nextY,16))enemy.y=nextY}if(d<360&&enemy.cooldown<=0){spawnEnemyBullet(enemy);enemy.cooldown=1.4}}
+ }
+ state.encounterTimer-=dt;
+ if(state.encounterTimer<=0&&world.enemies.length<4){const angle=Math.random()*Math.PI*2,x=clamp(player.x+Math.cos(angle)*350,60,WORLD_W-60),y=clamp(player.y+Math.sin(angle)*350,60,WORLD_H-60);if(!pointBlocked(x,y,20))world.enemies.push(makeEnemy(x,y,'wild',null));state.encounterTimer=25+Math.random()*25}
+}
+function updateBullets(dt){
+ for(let i=bullets.length-1;i>=0;i--){
+  const b=bullets[i];b.x+=b.vx*dt;b.y+=b.vy*dt;b.life-=dt;let remove=b.life<=0||b.x<0||b.y<0||b.x>WORLD_W||b.y>WORLD_H;
+  if(world.buildings.some(r=>b.x>r.x&&b.x<r.x+r.w&&b.y>r.y&&b.y<r.y+r.h))remove=true;
+  if(b.friendly){for(let j=world.enemies.length-1;j>=0;j--){const e=world.enemies[j];if(Math.hypot(b.x-e.x,b.y-e.y)<22){e.health-=b.damage;remove=true;if(e.health<=0){killEnemy(e);world.enemies.splice(j,1)}break}}}
+  else if(Math.hypot(b.x-player.x,b.y-player.y)<20){player.health-=b.damage;remove=true;if(player.health<=0)playerDown()}
+  if(remove)bullets.splice(i,1);
+ }
+}
+function updateWildlife(dt){for(const animal of world.wildlife){animal.timer-=dt;if(animal.timer<=0||dist(animal,player)<120){animal.angle=dist(animal,player)<120?Math.atan2(animal.y-player.y,animal.x-player.x):Math.random()*Math.PI*2;animal.timer=1+Math.random()*3}animal.x=clamp(animal.x+Math.cos(animal.angle)*30*dt,40,WORLD_W-40);animal.y=clamp(animal.y+Math.sin(animal.angle)*30*dt,40,WORLD_H-40)}}
+function updateWeather(dt){for(const p of world.weather){p.y+=p.s*dt;p.x+=Math.sin(state.time+p.y*.01)*12*dt;if(p.y>H){p.y=-5;p.x=Math.random()*W}if(p.x>W)p.x=0;if(p.x<0)p.x=W}}
+function update(dt){
+ if(anyPanelOpen())return;
+ state.time+=dt*state.speed;updatePlayer(dt);updateNPCs(dt);updateEnemies(dt);updateBullets(dt);updateWildlife(dt);updateWeather(dt);
+}
+function drawBuilding(b){ctx.fillStyle='#0008';ctx.fillRect(b.x+8,b.y+10,b.w,b.h);ctx.fillStyle=b.color;ctx.fillRect(b.x,b.y,b.w,b.h);ctx.fillStyle=b.accent;ctx.fillRect(b.x,b.y,b.w,5);ctx.fillRect(b.x,b.y+b.h-5,b.w,5);ctx.fillStyle='#9fd8ff55';for(let x=b.x+16;x<b.x+b.w-12;x+=28)ctx.fillRect(x,b.y+18,12,8);ctx.fillStyle='#e8f0ff';ctx.font='13px sans-serif';ctx.textAlign='center';ctx.fillText(b.label,b.x+b.w/2,b.y+b.h/2+5)}
+function drawNPC(npc){ctx.fillStyle='#0006';ctx.beginPath();ctx.ellipse(npc.x,npc.y+14,16,7,0,0,Math.PI*2);ctx.fill();ctx.fillStyle=npc.color;ctx.fillRect(npc.x-10,npc.y-12,20,26);ctx.fillStyle='#e8c8a8';ctx.beginPath();ctx.arc(npc.x,npc.y-18,8,0,Math.PI*2);ctx.fill();ctx.fillStyle='#e8f0ff';ctx.font='12px sans-serif';ctx.textAlign='center';ctx.fillText(npc.name,npc.x,npc.y-34);const q=npc.questId?getQuest(npc.questId):null;if(q&&q.status==='available'){ctx.fillStyle='#ffd98a';ctx.font='bold 20px sans-serif';ctx.fillText('!',npc.x,npc.y-48)}}
+function drawPlayer(){ctx.save();ctx.translate(player.x,player.y);ctx.rotate(player.facing);ctx.fillStyle='#0006';ctx.beginPath();ctx.ellipse(0,14,18,8,0,0,Math.PI*2);ctx.fill();ctx.fillStyle='#38516e';ctx.fillRect(-12,-14,24,28);ctx.fillStyle='#67e8ff';ctx.fillRect(7,-8,10,16);ctx.strokeStyle='#b8d2e4';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(10,0);ctx.lineTo(32,0);ctx.stroke();ctx.restore()}
+function drawShip(){const s=world.ship;ctx.save();ctx.translate(s.x,s.y);ctx.fillStyle='#0006';ctx.beginPath();ctx.ellipse(0,24,44,14,0,0,Math.PI*2);ctx.fill();ctx.fillStyle='#263b55';ctx.beginPath();ctx.moveTo(48,0);ctx.lineTo(-30,-26);ctx.lineTo(-14,0);ctx.lineTo(-30,26);ctx.closePath();ctx.fill();ctx.strokeStyle=world.def.accent;ctx.lineWidth=3;ctx.stroke();ctx.fillStyle='#67e8ff';ctx.fillRect(-28,-18,12,7);ctx.fillRect(-28,11,12,7);ctx.restore();ctx.fillStyle='#9fb7c9';ctx.font='12px sans-serif';ctx.textAlign='center';ctx.fillText('Outpost ship',s.x,s.y-40)}
+function drawWorld(){
+ const def=world.def;ctx.fillStyle=def.ground;ctx.fillRect(0,0,WORLD_W,WORLD_H);
+ ctx.strokeStyle=def.ground2;ctx.lineWidth=34;ctx.beginPath();ctx.moveTo(820,540);ctx.lineTo(1370,370);ctx.moveTo(820,540);ctx.lineTo(260,890);ctx.moveTo(820,540);ctx.lineTo(1270,880);ctx.stroke();
+ for(const d of world.decor){ctx.fillStyle=d.type==='rock'?def.ground2:def.accent+'88';ctx.beginPath();ctx.arc(d.x,d.y,d.r,0,Math.PI*2);ctx.fill()}
+ for(const b of world.buildings)drawBuilding(b);
+ for(const poi of world.pois){ctx.strokeStyle=world.def.accent;ctx.lineWidth=3;ctx.setLineDash([8,6]);ctx.beginPath();ctx.arc(poi.x,poi.y,poi.r*.55,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle='#e8f0ff';ctx.font='13px sans-serif';ctx.textAlign='center';ctx.fillText(poi.label,poi.x,poi.y-8)}
+ for(const item of world.items){if(item.collected)continue;ctx.fillStyle=itemColor(item.type)+'55';ctx.beginPath();ctx.arc(item.x,item.y,15,0,Math.PI*2);ctx.fill();ctx.fillStyle=itemColor(item.type);ctx.beginPath();ctx.moveTo(item.x,item.y-8);ctx.lineTo(item.x+7,item.y);ctx.lineTo(item.x,item.y+8);ctx.lineTo(item.x-7,item.y);ctx.closePath();ctx.fill()}
+ for(const animal of world.wildlife){ctx.fillStyle=animal.type==='flyer'?'#b48cff':'#d8c8a8';ctx.beginPath();ctx.ellipse(animal.x,animal.y,10,6,animal.angle,0,Math.PI*2);ctx.fill()}
+ for(const npc of world.npcs)drawNPC(npc);
+ for(const enemy of world.enemies){ctx.fillStyle='#a83252';ctx.fillRect(enemy.x-11,enemy.y-14,22,28);ctx.fillStyle='#ff8ba0';ctx.fillRect(enemy.x+6,enemy.y-7,9,14);ctx.fillStyle='#401322';ctx.fillRect(enemy.x-18,enemy.y-26,36,5);ctx.fillStyle='#ff5577';ctx.fillRect(enemy.x-18,enemy.y-26,36*Math.max(0,enemy.health)/enemy.maxHealth,5)}
+ drawShip();drawPlayer();
+ for(const b of bullets){ctx.strokeStyle=b.friendly?'#67e8ff':'#ff5577';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(b.x,b.y);ctx.lineTo(b.x-b.vx*.025,b.y-b.vy*.025);ctx.stroke()}
+}
+function drawWeather(){const type=world.def.weather;ctx.save();for(const p of world.weather){ctx.globalAlpha=p.o;ctx.strokeStyle=world.def.accent;ctx.fillStyle=world.def.accent;if(type==='rain'||type==='acid'||type==='sand'||type==='lightning'){ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(p.x-3,p.y+10);ctx.stroke()}else{ctx.beginPath();ctx.arc(p.x,p.y,p.size,0,Math.PI*2);ctx.fill()}}ctx.restore()}
+function drawHUD(){
+ const def=world.def;ctx.fillStyle='rgba(4,8,18,.78)';ctx.fillRect(12,12,310,116);ctx.fillStyle='#e8f0ff';ctx.font='bold 20px sans-serif';ctx.textAlign='left';ctx.fillText(def.name,24,38);ctx.font='13px sans-serif';ctx.fillStyle='#9fb7c9';ctx.fillText(`${def.biome}  |  ${def.weather}  |  ${isDay()?'Day':'Night'}`,24,58);ctx.fillStyle='#243248';ctx.fillRect(24,70,180,12);ctx.fillStyle=player.health>30?'#67e8ff':'#ff5577';ctx.fillRect(24,70,180*player.health/player.maxHealth,12);ctx.fillStyle='#dcecff';ctx.font='12px sans-serif';ctx.fillText(`HP ${Math.ceil(player.health)}  |  Lv ${player.level}`,214,81);ctx.fillStyle='#ffb347';ctx.font='bold 15px sans-serif';ctx.fillText(`${player.credits} Cr  |  Fuel ${Math.ceil(player.fuel)}  |  Rep ${state.reputation}`,24,108);
+ const active=quests.filter(q=>q.planet===state.planet&&q.status==='active');ctx.fillStyle='rgba(4,8,18,.78)';ctx.fillRect(W-342,12,330,active.length?34+active.length*42:64);ctx.fillStyle='#67e8ff';ctx.font='bold 15px sans-serif';ctx.fillText('Active contracts',W-328,34);ctx.font='12px sans-serif';ctx.fillStyle='#cfe0ff';if(!active.length)ctx.fillText('Talk to NPCs with ! to accept quests',W-328,56);active.slice(0,3).forEach((q,i)=>{ctx.fillStyle=q.main?'#ff8ba0':'#ffe3a6';ctx.fillText(q.title,W-328,58+i*42);ctx.fillStyle='#cfe0ff';ctx.fillText(questObjective(q),W-328,76+i*42)});
+ const entries=itemEntries();const slotW=68,total=entries.length*slotW,startX=W/2-total/2;for(let i=0;i<entries.length;i++){const key=entries[i],x=startX+i*slotW;ctx.fillStyle=i===state.selected?'#3d6a8a':'#142038dd';ctx.fillRect(x,H-62,slotW-6,48);ctx.strokeStyle=i===state.selected?'#ffd98a':'#35507e';ctx.strokeRect(x,H-62,slotW-6,48);ctx.fillStyle=itemColor(key);ctx.fillRect(x+8,H-52,12,12);ctx.fillStyle='#e8f0ff';ctx.font='10px sans-serif';ctx.textAlign='left';ctx.fillText(itemName(key).slice(0,9),x+24,H-43);ctx.fillText(`×${state.inventory[key]}`,x+8,H-24)}
+ const hit=getInteraction();if(hit){ctx.fillStyle='rgba(4,8,18,.85)';ctx.fillRect(W/2-220,H-118,440,38);ctx.fillStyle='#fff';ctx.font='15px sans-serif';ctx.textAlign='center';ctx.fillText(hit.text,W/2,H-94)}
+}
+function render(){ctx.clearRect(0,0,W,H);ctx.save();ctx.translate(-camera.x,-camera.y);drawWorld();ctx.restore();drawWeather();const night=(1-daylight())*.45;if(night>0){ctx.fillStyle=`rgba(5,8,24,${night})`;ctx.fillRect(0,0,W,H)}drawHUD()}
+function questCard(q){const status=q.status==='done'?'Completed':q.status==='active'?'Active':q.status==='declined'?'Refused':'Available';return`<div class="qcard ${q.main?'main':''}"><h3>${q.title}<span class="tag ${q.main?'':'nb'}">${q.main?'MAIN':'SIDE'}</span></h3><div class="objective">${questObjective(q)}</div><div class="status">${status}  |  Reward ${q.reward} Cr</div></div>`}
+function toggleQuests(){const open=questPanel.style.display==='block';closePanels();if(open)return;questPanel.innerHTML=`<h2>${world.def.name} — Contracts</h2>${quests.filter(q=>q.planet===state.planet).map(questCard).join('')}<button class="secondary" id="questClose">Close</button>`;questPanel.style.display='block';document.getElementById('questClose').onclick=closePanels}
+let mapNodes=[];
+function galaxyNodes(){return PLANET_DEFS.map((d,i)=>{const angle=i*.72,radius=42+i*15;return{x:420+Math.cos(angle)*radius,y:243+Math.sin(angle)*radius*.68,i}})}
+function drawGalaxyMap(){mapCtx.fillStyle='#0b1220';mapCtx.fillRect(0,0,mapCv.width,mapCv.height);mapCtx.strokeStyle='#35507e';mapCtx.lineWidth=1;mapNodes=galaxyNodes();for(let i=1;i<mapNodes.length;i++){mapCtx.beginPath();mapCtx.moveTo(mapNodes[i-1].x,mapNodes[i-1].y);mapCtx.lineTo(mapNodes[i].x,mapNodes[i].y);mapCtx.stroke()}for(const n of mapNodes){const d=PLANET_DEFS[n.i];mapCtx.fillStyle=n.i===state.planet?'#ffd98a':d.accent;mapCtx.beginPath();mapCtx.arc(n.x,n.y,n.i===state.planet?10:7,0,Math.PI*2);mapCtx.fill();mapCtx.fillStyle='#e8f0ff';mapCtx.font='11px sans-serif';mapCtx.textAlign='center';mapCtx.fillText(d.name,n.x,n.y-14)}mapCtx.fillStyle='#9fb7c9';mapCtx.font='13px sans-serif';mapCtx.textAlign='left';mapCtx.fillText(`Fuel ${Math.ceil(player.fuel)}  |  Click a planet to travel`,16,24)}
+function toggleMap(){const open=mapPanel.style.display==='block';closePanels();if(open)return;mapPanel.style.display='block';drawGalaxyMap()}
+function travelTo(pi){if(pi===state.planet){closePanels();return}const cost=5+Math.abs(pi-state.planet)*5;if(player.fuel<cost){toast(`Not enough fuel. Need ${cost}.`);return}player.fuel-=cost;state.planet=pi;player.x=820;player.y=500;world=generateWorld(pi);closePanels();toast(`Landed on ${PLANET_DEFS[pi].name}`);beep(220,.3,'sine',.05);autoSave()}
+function serializable(){return{version:1,planet:state.planet,player:state.player,inventory:state.inventory,quests:quests.map(q=>({id:q.id,status:q.status,progress:q.progress})),flags:state.flags,collected:state.collected,time:state.time,speed:state.speed,reputation:state.reputation,encounterTimer:state.encounterTimer}}
+function applySave(data){if(!data||data.version!==1)return;state.planet=clamp(data.planet|0,0,19);Object.assign(player,data.player);state.inventory=data.inventory||{};state.flags=data.flags||{};state.collected=data.collected||{};state.time=data.time||30;state.speed=data.speed||1;state.reputation=data.reputation||0;state.encounterTimer=data.encounterTimer||25;for(const saved of data.quests||[]){const q=getQuest(saved.id);if(q){q.status=saved.status;q.progress=saved.progress}}world=generateWorld(state.planet);closePanels();toast('Save loaded')}
+function autoSave(){try{localStorage.setItem('starbound-outlaw-save',JSON.stringify(serializable()))}catch(e){}}
+function downloadSave(){const blob=new Blob([JSON.stringify(serializable(),null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='starbound_save.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);toast('Save file downloaded')}
+function loadSaveFile(file){const reader=new FileReader();reader.onload=()=>{try{applySave(JSON.parse(reader.result))}catch(e){toast('Invalid save file')}};reader.readAsText(file)}
+function toggleMusic(){musicOn=!musicOn;document.getElementById('btnMusic').textContent=musicOn?'🎵 Music: on':'🎵 Music: off';if(musicOn){const notes=[110,130.81,164.81,196,164.81,130.81];musicTimer=setInterval(()=>beep(notes[musicStep++%notes.length],1.1,'sine',.018),1200)}else clearInterval(musicTimer)}
+function useHotbar(index){const entries=itemEntries(),key=entries[index];if(!key)return;state.selected=index;if(key==='medkit'){if(player.health>=player.maxHealth){toast('Health is full');return}player.health=Math.min(player.maxHealth,player.health+35);state.inventory.medkit--;toast('Medkit used')}else if(key==='fuel'){if(player.fuel>=100){toast('Fuel is full');return}player.fuel=Math.min(100,player.fuel+25);state.inventory.fuel--;toast('Fuel cell used')}else toast(`${itemName(key)} selected`)}
+window.addEventListener('keydown',event=>{
+ if(event.code==='Escape'){closePanels();return}
+ if(anyPanelOpen())return;
+ keys.add(event.code);
+ if(event.code==='KeyE'&&!event.repeat)interact();
+ if(event.code==='KeyQ'&&!event.repeat)toggleQuests();
+ if(event.code==='KeyM'&&!event.repeat)toggleMap();
+ if(event.code==='Space'&&!event.repeat){event.preventDefault();shootAt(mouse.x+camera.x,mouse.y+camera.y)}
+ if(/^Digit[1-9]$/.test(event.code))useHotbar(Number(event.code.slice(5))-1);
+});
+window.addEventListener('keyup',event=>keys.delete(event.code));
+cv.addEventListener('mousemove',event=>{const rect=cv.getBoundingClientRect();mouse.x=(event.clientX-rect.left)*W/rect.width;mouse.y=(event.clientY-rect.top)*H/rect.height});
+cv.addEventListener('click',event=>{if(anyPanelOpen())return;const rect=cv.getBoundingClientRect();shootAt((event.clientX-rect.left)*W/rect.width+camera.x,(event.clientY-rect.top)*H/rect.height+camera.y)});
+mapCv.addEventListener('click',event=>{const rect=mapCv.getBoundingClientRect(),x=(event.clientX-rect.left)*mapCv.width/rect.width,y=(event.clientY-rect.top)*mapCv.height/rect.height;for(const n of mapNodes)if(Math.hypot(x-n.x,y-n.y)<22){travelTo(n.i);break}});
+document.getElementById('btnQuests').onclick=toggleQuests;document.getElementById('btnMap').onclick=toggleMap;document.getElementById('btnSave').onclick=downloadSave;document.getElementById('btnLoad').onclick=()=>loadFile.click();document.getElementById('btnSpeed').onclick=()=>{const speeds=[1,5,15],i=(speeds.indexOf(state.speed)+1)%speeds.length;state.speed=speeds[i];document.getElementById('btnSpeed').textContent=`⏩ Time ×${state.speed}`};document.getElementById('btnMusic').onclick=toggleMusic;loadFile.onchange=()=>{if(loadFile.files[0])loadSaveFile(loadFile.files[0])};
+world=generateWorld(0);
+try{const saved=localStorage.getItem('starbound-outlaw-save');if(saved)applySave(JSON.parse(saved))}catch(e){}
+toast('Welcome to Vareth Prime. Talk to NPCs with ! and press E.');
+let lastTime=performance.now();function frame(now){const dt=Math.min((now-lastTime)/1000,.05);lastTime=now;update(dt);render();requestAnimationFrame(frame)}requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

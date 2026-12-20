@@ -1,0 +1,13 @@
+{
+  "FileVersion": 3,
+  "EngineAssociation": "5.3",
+  "Category": "Games",
+  "Description": "Starbound Outlaw - Stage 1 playable foundation",
+  "Modules": [
+    {
+      "Name": "Starbound",
+      "Type": "Runtime",
+      "LoadingPhase": "Default"
+    }
+  ]
+}
