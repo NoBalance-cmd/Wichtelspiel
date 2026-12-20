@@ -13,4 +13,15 @@ public:
     AStarboundGameMode();
 
     virtual void BeginPlay() override;
+
+    void HandleNPCInteraction();
+    void OnBountyTargetKilled();
+    int32 GetCredits() const { return Credits; }
+
+private:
+    void ShowMessage(const FString& Message);
+
+    int32 Credits = 100;
+    bool bBountyAccepted = false;
+    bool bBountyCompleted = false;
 };

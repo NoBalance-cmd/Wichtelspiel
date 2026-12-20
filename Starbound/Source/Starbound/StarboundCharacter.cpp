@@ -6,7 +6,10 @@
 #include "Components/SpringArmComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
+#include "Engine/World.h"
 #include "GameFramework/CharacterMovementComponent.h"
+#include "GameFramework/ProjectileMovementComponent.h"
+#include "StarboundBlasterProjectile.h"
 #include "UObject/ConstructorHelpers.h"
 
 namespace
@@ -111,6 +114,7 @@ void AStarboundCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInput
     PlayerInputComponent->BindAxis(TEXT("LookRight"), this, &AStarboundCharacter::LookRight);
     PlayerInputComponent->BindAction(TEXT("Jump"), IE_Pressed, this, &ACharacter::Jump);
     PlayerInputComponent->BindAction(TEXT("Jump"), IE_Released, this, &ACharacter::StopJumping);
+    PlayerInputComponent->BindAction(TEXT("Fire"), IE_Pressed, this, &AStarboundCharacter::FireBlaster);
 }
 
 void AStarboundCharacter::MoveForward(float Value)
@@ -143,4 +147,27 @@ void AStarboundCharacter::LookUp(float Value)
 void AStarboundCharacter::LookRight(float Value)
 {
     AddControllerYawInput(Value);
+}
+
+void AStarboundCharacter::FireBlaster()
+{
+    if (!GetWorld())
+    {
+        return;
+    }
+
+    const FRotator AimRotation = Controller ? Controller->GetControlRotation() : GetActorRotation();
+    const FVector Direction = AimRotation.Vector();
+    const FVector SpawnLocation = GetActorLocation() + FVector(0.0f, 0.0f, 100.0f) + Direction * 120.0f;
+
+    FActorSpawnParameters SpawnParameters;
+    SpawnParameters.Owner = this;
+    SpawnParameters.Instigator = this;
+    SpawnParameters.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+
+    AStarboundBlasterProjectile* Projectile = GetWorld()->SpawnActor<AStarboundBlasterProjectile>(AStarboundBlasterProjectile::StaticClass(), SpawnLocation, Direction.Rotation(), SpawnParameters);
+    if (Projectile && Projectile->ProjectileMovement)
+    {
+        Projectile->ProjectileMovement->Velocity = Direction * Projectile->ProjectileMovement->InitialSpeed;
+    }
 }

@@ -22,6 +22,7 @@ private:
     void MoveRight(float Value);
     void LookUp(float Value);
     void LookRight(float Value);
+    void FireBlaster();
 
     UPROPERTY(VisibleAnywhere, Category = "Camera")
     class USpringArmComponent* CameraBoom;
