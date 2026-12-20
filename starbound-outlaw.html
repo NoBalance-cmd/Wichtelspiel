@@ -1,0 +1,652 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Starbound Outlaw</title>
+<style>
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#050812}
+canvas{display:block;width:100vw;height:100vh;cursor:crosshair}
+</style>
+</head>
+<body>
+<canvas id="game" aria-label="Starbound Outlaw game"></canvas>
+<script>
+(() => {
+'use strict';
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+const TAU = Math.PI * 2;
+const WORLD = {w:2400,h:1600};
+const keys = new Set();
+const mouse = {x:0,y:0};
+let width = 0;
+let height = 0;
+let dpr = 1;
+let state = 'title';
+let lastTime = performance.now();
+let message = '';
+let messageTime = 0;
+let audioCtx = null;
+const camera = {x:0,y:0};
+const clamp = (value,min,max) => Math.max(min,Math.min(max,value));
+const distance = (a,b) => Math.hypot(a.x-b.x,a.y-b.y);
+const normalize = (x,y) => {
+  const length = Math.hypot(x,y) || 1;
+  return {x:x/length,y:y/length};
+};
+const random = (min,max) => min + Math.random() * (max-min);
+
+function resize() {
+  dpr = Math.min(window.devicePixelRatio || 1,2);
+  width = window.innerWidth;
+  height = window.innerHeight;
+  canvas.width = Math.floor(width*dpr);
+  canvas.height = Math.floor(height*dpr);
+  canvas.style.width = width + 'px';
+  canvas.style.height = height + 'px';
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+}
+
+window.addEventListener('resize',resize);
+resize();
+
+const stars = [];
+for (let i=0;i<180;i++) {
+  stars.push({x:Math.random(),y:Math.random(),r:random(.4,1.8),a:random(.2,.8)});
+}
+
+const buildings = [
+  {x:850,y:250,w:320,h:180,color:'#172a43',accent:'#37d6ff',label:'CUSTOMS'},
+  {x:1450,y:250,w:260,h:220,color:'#251b38',accent:'#ff5ea8',label:'HOTEL'},
+  {x:850,y:1100,w:280,h:160,color:'#1d3030',accent:'#ffb347',label:'FUEL'},
+  {x:1550,y:1050,w:300,h:180,color:'#182b3a',accent:'#67e8ff',label:'SHIPYARD'}
+];
+const crates = [
+  {x:1000,y:800,s:42},{x:1055,y:850,s:34},{x:1600,y:700,s:46},
+  {x:520,y:1050,s:38},{x:1780,y:900,s:40},{x:420,y:420,s:34}
+];
+
+const game = {
+  player:{x:300,y:800,r:18,speed:250,health:100,maxHealth:100,credits:100,angle:0,cooldown:0},
+  npc:{x:600,y:800,r:24},
+  ship:{x:1200,y:1200,r:42,angle:0},
+  enemy:{x:1900,y:500,r:24,health:100,alive:false,cooldown:0,angle:0},
+  bullets:[],
+  enemyBullets:[],
+  quest:'available',
+  inShip:false,
+  time:0
+};
+
+function showMessage(text) {
+  message = text;
+  messageTime = 4;
+}
+
+function playLaser() {
+  try {
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContextClass) return;
+    audioCtx = audioCtx || new AudioContextClass();
+    const oscillator = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    oscillator.type = 'sawtooth';
+    oscillator.frequency.setValueAtTime(180,audioCtx.currentTime);
+    oscillator.frequency.exponentialRampToValueAtTime(70,audioCtx.currentTime+.12);
+    gain.gain.setValueAtTime(.06,audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+.12);
+    oscillator.connect(gain);
+    gain.connect(audioCtx.destination);
+    oscillator.start();
+    oscillator.stop(audioCtx.currentTime+.13);
+  } catch (error) {
+  }
+}
+
+function resetGame() {
+  game.player = {x:300,y:800,r:18,speed:250,health:100,maxHealth:100,credits:100,angle:0,cooldown:0};
+  game.ship = {x:1200,y:1200,r:42,angle:0};
+  game.enemy = {x:1900,y:500,r:24,health:100,alive:false,cooldown:0,angle:0};
+  game.bullets.length = 0;
+  game.enemyBullets.length = 0;
+  game.quest = 'available';
+  game.inShip = false;
+  game.time = 0;
+  state = 'playing';
+  camera.x = clamp(game.player.x-width/2,0,Math.max(0,WORLD.w-width));
+  camera.y = clamp(game.player.y-height/2,0,Math.max(0,WORLD.h-height));
+  lastTime = performance.now();
+  showMessage('Vareth Prime — find Quartermaster Vey');
+}
+
+function mouseWorld() {
+  return {x:mouse.x+camera.x,y:mouse.y+camera.y};
+}
+
+function shoot() {
+  if (state !== 'playing' || game.player.cooldown > 0) return;
+  const target = mouseWorld();
+  const direction = normalize(target.x-game.player.x,target.y-game.player.y);
+  game.player.angle = Math.atan2(direction.y,direction.x);
+  game.player.cooldown = game.inShip ? .2 : .14;
+  game.bullets.push({
+    x:game.player.x+direction.x*34,
+    y:game.player.y+direction.y*34,
+    vx:direction.x*760,
+    vy:direction.y*760,
+    r:4,
+    life:1.4
+  });
+  playLaser();
+}
+
+function interact() {
+  if (state !== 'playing') return;
+  if (game.inShip) {
+    game.inShip = false;
+    game.player.x = clamp(game.ship.x-90,30,WORLD.w-30);
+    game.player.y = clamp(game.ship.y,30,WORLD.h-30);
+    showMessage('On foot');
+    return;
+  }
+  if (distance(game.player,game.npc) < 110) {
+    if (game.quest === 'available') {
+      game.quest = 'active';
+      game.enemy.alive = true;
+      game.enemy.health = 100;
+      showMessage('Bounty accepted — destroy the raider at the eastern ridge');
+    } else if (game.quest === 'active') {
+      showMessage('Quartermaster Vey: the raider is still active.');
+    } else {
+      showMessage('Quartermaster Vey: contract complete. Payment received.');
+    }
+    return;
+  }
+  if (distance(game.player,game.ship) < 120) {
+    game.inShip = true;
+    showMessage('Ship engaged — press F to exit');
+  }
+}
+
+function updatePlayer(dt) {
+  let dx = 0;
+  let dy = 0;
+  if (keys.has('KeyW') || keys.has('ArrowUp')) dy -= 1;
+  if (keys.has('KeyS') || keys.has('ArrowDown')) dy += 1;
+  if (keys.has('KeyA') || keys.has('ArrowLeft')) dx -= 1;
+  if (keys.has('KeyD') || keys.has('ArrowRight')) dx += 1;
+  const direction = normalize(dx,dy);
+  const speed = game.inShip ? 420 : game.player.speed;
+  if (dx !== 0 || dy !== 0) {
+    game.player.x = clamp(game.player.x+direction.x*speed*dt,30,WORLD.w-30);
+    game.player.y = clamp(game.player.y+direction.y*speed*dt,30,WORLD.h-30);
+  }
+  const target = mouseWorld();
+  game.player.angle = Math.atan2(target.y-game.player.y,target.x-game.player.x);
+  game.player.cooldown = Math.max(0,game.player.cooldown-dt);
+  if (game.inShip) {
+    game.ship.x = game.player.x;
+    game.ship.y = game.player.y;
+    game.ship.angle = game.player.angle;
+  }
+}
+
+function updateEnemy(dt) {
+  const enemy = game.enemy;
+  if (game.quest !== 'active' || !enemy.alive) return;
+  enemy.cooldown -= dt;
+  const dir = normalize(game.player.x-enemy.x,game.player.y-enemy.y);
+  const range = distance(enemy,game.player);
+  enemy.angle = Math.atan2(dir.y,dir.x);
+  if (range > 260) {
+    enemy.x = clamp(enemy.x+dir.x*130*dt,30,WORLD.w-30);
+    enemy.y = clamp(enemy.y+dir.y*130*dt,30,WORLD.h-30);
+  }
+  if (range < 750 && enemy.cooldown <= 0) {
+    game.enemyBullets.push({
+      x:enemy.x+dir.x*34,
+      y:enemy.y+dir.y*34,
+      vx:dir.x*360,
+      vy:dir.y*360,
+      r:5,
+      life:3
+    });
+    enemy.cooldown = 1.1;
+  }
+}
+
+function updateBullets(dt) {
+  for (let i=game.bullets.length-1;i>=0;i--) {
+    const bullet = game.bullets[i];
+    bullet.x += bullet.vx*dt;
+    bullet.y += bullet.vy*dt;
+    bullet.life -= dt;
+    let remove = bullet.life <= 0 || bullet.x < 0 || bullet.y < 0 || bullet.x > WORLD.w || bullet.y > WORLD.h;
+    if (game.quest === 'active' && game.enemy.alive && distance(bullet,game.enemy) < bullet.r+game.enemy.r) {
+      game.enemy.health -= 25;
+      remove = true;
+      if (game.enemy.health <= 0) {
+        game.enemy.alive = false;
+        game.quest = 'complete';
+        game.player.credits += 2500;
+        showMessage('BOUNTY COMPLETE  +2,500 Cr');
+      }
+    }
+    if (remove) game.bullets.splice(i,1);
+  }
+  for (let i=game.enemyBullets.length-1;i>=0;i--) {
+    const bullet = game.enemyBullets[i];
+    bullet.x += bullet.vx*dt;
+    bullet.y += bullet.vy*dt;
+    bullet.life -= dt;
+    let remove = bullet.life <= 0 || bullet.x < 0 || bullet.y < 0 || bullet.x > WORLD.w || bullet.y > WORLD.h;
+    if (distance(bullet,game.player) < bullet.r+game.player.r) {
+      game.player.health -= 12;
+      remove = true;
+      if (game.player.health <= 0) {
+        game.player.health = 0;
+        state = 'gameover';
+      }
+    }
+    if (remove) game.enemyBullets.splice(i,1);
+  }
+}
+
+function updateCamera(dt) {
+  const targetX = clamp(game.player.x-width/2,0,Math.max(0,WORLD.w-width));
+  const targetY = clamp(game.player.y-height/2,0,Math.max(0,WORLD.h-height));
+  const blend = Math.min(1,dt*6);
+  camera.x += (targetX-camera.x)*blend;
+  camera.y += (targetY-camera.y)*blend;
+}
+
+function update(dt) {
+  if (state !== 'playing') return;
+  game.time += dt;
+  messageTime = Math.max(0,messageTime-dt);
+  updatePlayer(dt);
+  updateEnemy(dt);
+  updateBullets(dt);
+  updateCamera(dt);
+}
+
+function drawBackground() {
+  const gradient = ctx.createLinearGradient(0,0,0,height);
+  gradient.addColorStop(0,'#081226');
+  gradient.addColorStop(.55,'#0b1224');
+  gradient.addColorStop(1,'#050812');
+  ctx.fillStyle = gradient;
+  ctx.fillRect(0,0,width,height);
+  for (const star of stars) {
+    const x = ((star.x*width-camera.x*.05)%width+width)%width;
+    const y = ((star.y*height-camera.y*.05)%height+height)%height;
+    ctx.globalAlpha = star.a;
+    ctx.fillStyle = '#bfe8ff';
+    ctx.beginPath();
+    ctx.arc(x,y,star.r,0,TAU);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+  const px = width*.82;
+  const py = height*.22;
+  const pr = Math.max(30,Math.min(width,height)*.16);
+  const planet = ctx.createRadialGradient(px-pr*.35,py-pr*.35,pr*.1,px,py,pr);
+  planet.addColorStop(0,'#8fb7d8');
+  planet.addColorStop(.45,'#405b7d');
+  planet.addColorStop(1,'#111a31');
+  ctx.fillStyle = planet;
+  ctx.beginPath();
+  ctx.arc(px,py,pr,0,TAU);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(155,205,235,.35)';
+  ctx.lineWidth = Math.max(2,pr*.06);
+  ctx.beginPath();
+  ctx.ellipse(px,py,pr*1.55,pr*.35,-.3,0,TAU);
+  ctx.stroke();
+}
+
+function drawBuilding(building) {
+  ctx.fillStyle = building.color;
+  ctx.fillRect(building.x,building.y,building.w,building.h);
+  ctx.strokeStyle = building.accent;
+  ctx.lineWidth = 3;
+  ctx.strokeRect(building.x,building.y,building.w,building.h);
+  ctx.fillStyle = 'rgba(255,255,255,.08)';
+  ctx.fillRect(building.x+14,building.y+14,building.w-28,20);
+  ctx.fillStyle = building.accent;
+  ctx.font = 'bold 18px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText(building.label,building.x+building.w/2,building.y+52);
+  for (let x=building.x+24;x<building.x+building.w-20;x+=44) {
+    ctx.fillStyle = 'rgba(160,225,255,.35)';
+    ctx.fillRect(x,building.y+building.h-28,20,8);
+  }
+}
+
+function drawPlayer() {
+  const player = game.player;
+  ctx.save();
+  ctx.translate(player.x,player.y);
+  ctx.rotate(player.angle);
+  ctx.fillStyle = '#111c2e';
+  ctx.beginPath();
+  ctx.arc(0,0,player.r+7,0,TAU);
+  ctx.fill();
+  ctx.fillStyle = '#38516e';
+  ctx.fillRect(-13,-15,26,30);
+  ctx.fillStyle = '#67e8ff';
+  ctx.fillRect(8,-9,11,18);
+  ctx.strokeStyle = '#b8d2e4';
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.moveTo(10,0);
+  ctx.lineTo(38,0);
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawNPC() {
+  const npc = game.npc;
+  ctx.fillStyle = '#6b3c24';
+  ctx.beginPath();
+  ctx.arc(npc.x,npc.y,npc.r+5,0,TAU);
+  ctx.fill();
+  ctx.fillStyle = '#d68a45';
+  ctx.fillRect(npc.x-12,npc.y-15,24,30);
+  ctx.fillStyle = '#ffd39b';
+  ctx.beginPath();
+  ctx.arc(npc.x,npc.y-20,10,0,TAU);
+  ctx.fill();
+  ctx.fillStyle = '#e8f6ff';
+  ctx.font = '14px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('Quartermaster Vey',npc.x,npc.y-48);
+}
+
+function drawEnemy() {
+  const enemy = game.enemy;
+  if (!enemy.alive) return;
+  ctx.save();
+  ctx.translate(enemy.x,enemy.y);
+  ctx.rotate(enemy.angle);
+  ctx.fillStyle = '#3b1524';
+  ctx.beginPath();
+  ctx.arc(0,0,enemy.r+6,0,TAU);
+  ctx.fill();
+  ctx.fillStyle = '#a83252';
+  ctx.fillRect(-13,-15,26,30);
+  ctx.fillStyle = '#ff8ba0';
+  ctx.fillRect(8,-8,11,16);
+  ctx.restore();
+  ctx.fillStyle = '#401322';
+  ctx.fillRect(enemy.x-32,enemy.y-48,64,7);
+  ctx.fillStyle = '#ff5577';
+  ctx.fillRect(enemy.x-32,enemy.y-48,64*Math.max(0,enemy.health)/100,7);
+}
+
+function drawShip() {
+  const ship = game.ship;
+  ctx.save();
+  ctx.translate(ship.x,ship.y);
+  ctx.rotate(ship.angle);
+  ctx.fillStyle = '#263b55';
+  ctx.beginPath();
+  ctx.moveTo(54,0);
+  ctx.lineTo(-32,-30);
+  ctx.lineTo(-16,0);
+  ctx.lineTo(-32,30);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = '#67e8ff';
+  ctx.lineWidth = 3;
+  ctx.stroke();
+  ctx.fillStyle = '#67e8ff';
+  ctx.fillRect(-30,-20,14,8);
+  ctx.fillRect(-30,12,14,8);
+  ctx.fillStyle = '#b8d2e4';
+  ctx.fillRect(10,-10,22,20);
+  ctx.restore();
+  if (!game.inShip) {
+    ctx.fillStyle = '#9fb7c9';
+    ctx.font = '14px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('Outpost ship',ship.x,ship.y-52);
+  }
+}
+
+function drawBullets() {
+  ctx.lineWidth = 3;
+  for (const bullet of game.bullets) {
+    ctx.strokeStyle = '#67e8ff';
+    ctx.beginPath();
+    ctx.moveTo(bullet.x,bullet.y);
+    ctx.lineTo(bullet.x-bullet.vx*.025,bullet.y-bullet.vy*.025);
+    ctx.stroke();
+  }
+  for (const bullet of game.enemyBullets) {
+    ctx.strokeStyle = '#ff5577';
+    ctx.beginPath();
+    ctx.moveTo(bullet.x,bullet.y);
+    ctx.lineTo(bullet.x-bullet.vx*.035,bullet.y-bullet.vy*.035);
+    ctx.stroke();
+  }
+}
+
+function drawWorld() {
+  ctx.save();
+  ctx.translate(-camera.x,-camera.y);
+  ctx.fillStyle = '#0d1724';
+  ctx.fillRect(0,0,WORLD.w,WORLD.h);
+  ctx.strokeStyle = 'rgba(80,130,170,.08)';
+  ctx.lineWidth = 1;
+  for (let x=0;x<=WORLD.w;x+=200) {
+    ctx.beginPath();
+    ctx.moveTo(x,0);
+    ctx.lineTo(x,WORLD.h);
+    ctx.stroke();
+  }
+  for (let y=0;y<=WORLD.h;y+=200) {
+    ctx.beginPath();
+    ctx.moveTo(0,y);
+    ctx.lineTo(WORLD.w,y);
+    ctx.stroke();
+  }
+  ctx.strokeStyle = '#24405a';
+  ctx.lineWidth = 8;
+  ctx.strokeRect(20,20,WORLD.w-40,WORLD.h-40);
+  ctx.strokeStyle = 'rgba(55,214,255,.35)';
+  ctx.lineWidth = 8;
+  ctx.beginPath();
+  ctx.arc(1200,1200,260,0,TAU);
+  ctx.stroke();
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(1200,1200,220,0,TAU);
+  ctx.stroke();
+  for (const building of buildings) drawBuilding(building);
+  for (const crate of crates) {
+    ctx.fillStyle = '#26384a';
+    ctx.fillRect(crate.x-crate.s/2,crate.y-crate.s/2,crate.s,crate.s);
+    ctx.strokeStyle = '#ffb347';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(crate.x-crate.s/2,crate.y-crate.s/2,crate.s,crate.s);
+  }
+  drawShip();
+  drawNPC();
+  drawEnemy();
+  if (!game.inShip) drawPlayer();
+  drawBullets();
+  ctx.restore();
+}
+
+function objectiveText() {
+  if (game.quest === 'available') return 'Find Quartermaster Vey and press F';
+  if (game.quest === 'active') return 'Destroy the raider at the eastern ridge';
+  return 'Bounty complete — explore or fly the ship';
+}
+
+function drawRadar() {
+  const x = width-90;
+  const y = height-90;
+  const radius = 58;
+  ctx.fillStyle = 'rgba(4,8,18,.72)';
+  ctx.beginPath();
+  ctx.arc(x,y,radius,0,TAU);
+  ctx.fill();
+  ctx.strokeStyle = '#334b68';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  const dot = (object,color) => {
+    const dx = clamp((object.x-game.player.x)*.06,-radius+7,radius-7);
+    const dy = clamp((object.y-game.player.y)*.06,-radius+7,radius-7);
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.arc(x+dx,y+dy,4,0,TAU);
+    ctx.fill();
+  };
+  dot(game.npc,'#67e8ff');
+  dot(game.ship,'#ffb347');
+  if (game.enemy.alive) dot(game.enemy,'#ff5577');
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath();
+  ctx.arc(x,y,3,0,TAU);
+  ctx.fill();
+}
+
+function drawHUD() {
+  ctx.textAlign = 'left';
+  ctx.fillStyle = 'rgba(4,8,18,.78)';
+  ctx.fillRect(18,18,370,142);
+  ctx.fillStyle = '#e8f6ff';
+  ctx.font = 'bold 22px sans-serif';
+  ctx.fillText('STARBOUND OUTLAW',32,46);
+  ctx.fillStyle = '#9fb7c9';
+  ctx.font = '13px sans-serif';
+  ctx.fillText('VARETH PRIME // OUTPOST 01',32,68);
+  ctx.fillStyle = '#243248';
+  ctx.fillRect(32,84,180,12);
+  ctx.fillStyle = game.player.health > 30 ? '#67e8ff' : '#ff5577';
+  ctx.fillRect(32,84,180*game.player.health/game.player.maxHealth,12);
+  ctx.fillStyle = '#dcecff';
+  ctx.font = '12px sans-serif';
+  ctx.fillText('HP '+Math.ceil(game.player.health),222,95);
+  ctx.fillStyle = '#ffb347';
+  ctx.font = 'bold 16px sans-serif';
+  ctx.fillText(game.player.credits+' Cr',32,124);
+  ctx.fillStyle = 'rgba(4,8,18,.78)';
+  ctx.fillRect(18,172,450,58);
+  ctx.fillStyle = '#67e8ff';
+  ctx.font = 'bold 16px sans-serif';
+  ctx.fillText(objectiveText(),32,198);
+  ctx.fillStyle = '#9fb7c9';
+  ctx.font = '13px sans-serif';
+  ctx.fillText(game.inShip ? 'WASD fly · Click fire · F exit ship' : 'WASD move · Mouse aim · Click fire · F interact',32,220);
+  drawRadar();
+  if (messageTime > 0) {
+    ctx.globalAlpha = Math.min(1,messageTime);
+    ctx.fillStyle = 'rgba(4,8,18,.85)';
+    ctx.fillRect(width/2-310,92,620,48);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 18px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(message,width/2,122);
+    ctx.globalAlpha = 1;
+  }
+  let prompt = '';
+  if (game.inShip) prompt = 'F — Exit ship';
+  else if (distance(game.player,game.npc) < 110) prompt = 'F — Talk to Quartermaster Vey';
+  else if (distance(game.player,game.ship) < 120) prompt = 'F — Enter ship';
+  if (prompt) {
+    ctx.fillStyle = 'rgba(4,8,18,.85)';
+    ctx.fillRect(width/2-180,height-72,360,42);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '16px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(prompt,width/2,height-45);
+  }
+}
+
+function drawTitle() {
+  ctx.fillStyle = 'rgba(3,6,16,.5)';
+  ctx.fillRect(0,0,width,height);
+  ctx.textAlign = 'center';
+  const titleSize = Math.max(34,Math.min(76,width/10));
+  ctx.fillStyle = '#e8f6ff';
+  ctx.font = 'bold '+titleSize+'px sans-serif';
+  ctx.fillText('STARBOUND',width/2,height*.36);
+  ctx.fillStyle = '#ffb347';
+  ctx.fillText('OUTLAW',width/2,height*.36+titleSize*.9);
+  ctx.fillStyle = '#9fb7c9';
+  ctx.font = '18px sans-serif';
+  ctx.fillText('EXPLORE · HUNT · SURVIVE',width/2,height*.36+titleSize*.9+42);
+  ctx.fillStyle = '#ffffff';
+  ctx.font = '22px sans-serif';
+  ctx.fillText('Click to start',width/2,height*.72);
+  ctx.fillStyle = '#9fb7c9';
+  ctx.font = '14px sans-serif';
+  ctx.fillText('WASD move · Mouse aim · Click fire · F interact',width/2,height*.78);
+}
+
+function drawGameOver() {
+  ctx.fillStyle = 'rgba(20,0,10,.78)';
+  ctx.fillRect(0,0,width,height);
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#ff6b81';
+  ctx.font = 'bold 48px sans-serif';
+  ctx.fillText('YOU WERE ELIMINATED',width/2,height/2);
+  ctx.fillStyle = '#ffffff';
+  ctx.font = '20px sans-serif';
+  ctx.fillText('Click to restart',width/2,height/2+52);
+}
+
+function render() {
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  ctx.clearRect(0,0,width,height);
+  drawBackground();
+  if (state === 'title') {
+    drawTitle();
+    return;
+  }
+  drawWorld();
+  drawHUD();
+  if (state === 'gameover') drawGameOver();
+}
+
+function frame(now) {
+  const dt = Math.min((now-lastTime)/1000,.033);
+  lastTime = now;
+  update(dt);
+  render();
+  requestAnimationFrame(frame);
+}
+
+window.addEventListener('keydown',event => {
+  if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(event.code)) event.preventDefault();
+  keys.add(event.code);
+  if (event.code === 'KeyF' && !event.repeat) interact();
+  if (event.code === 'Enter' && (state === 'title' || state === 'gameover')) resetGame();
+});
+window.addEventListener('keyup',event => keys.delete(event.code));
+canvas.addEventListener('pointermove',event => {
+  const rect = canvas.getBoundingClientRect();
+  mouse.x = event.clientX-rect.left;
+  mouse.y = event.clientY-rect.top;
+});
+canvas.addEventListener('pointerdown',event => {
+  const rect = canvas.getBoundingClientRect();
+  mouse.x = event.clientX-rect.left;
+  mouse.y = event.clientY-rect.top;
+  if (state === 'title' || state === 'gameover') {
+    resetGame();
+    return;
+  }
+  if (event.button === 0) shoot();
+});
+canvas.addEventListener('contextmenu',event => event.preventDefault());
+
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
