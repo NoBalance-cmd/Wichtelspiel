@@ -103,23 +103,33 @@ uniform mat4 uView;
 uniform mat4 uModel;
 varying vec3 vNormal;
 varying vec2 vTexCoord;
+varying float vDepth;
 void main() {
   vNormal = aNormal;
   vTexCoord = aTexCoord;
-  gl_Position = uProjection * uView * uModel * vec4(aPosition,1.0);
+  vec4 viewPosition = uView * uModel * vec4(aPosition,1.0);
+  vDepth = -viewPosition.z;
+  gl_Position = uProjection * viewPosition;
 }`;
 const sceneFragmentSource = `
 precision mediump float;
 varying vec3 vNormal;
 varying vec2 vTexCoord;
+varying float vDepth;
 uniform vec3 uColor;
 uniform sampler2D uTexture;
 uniform float uUseTexture;
 void main() {
   vec3 normal = normalize(vNormal);
-  float light = max(dot(normal,normalize(vec3(0.4,0.8,0.3))),0.0);
+  vec3 lightDirection = normalize(vec3(0.4,0.8,0.3));
+  float diffuse = max(dot(normal,lightDirection),0.0);
+  vec3 halfDirection = normalize(lightDirection+vec3(0.0,0.0,1.0));
+  float specular = pow(max(dot(normal,halfDirection),0.0),32.0)*0.25;
   vec3 base = mix(uColor,texture2D(uTexture,vTexCoord).rgb,uUseTexture);
-  gl_FragColor = vec4(base*(0.35+0.65*light),1.0);
+  vec3 lit = base*(0.3+0.7*diffuse)+vec3(specular);
+  float fog = smoothstep(12.0,55.0,vDepth);
+  lit = mix(lit,vec3(0.02,0.04,0.08),fog);
+  gl_FragColor = vec4(lit,1.0);
 }`;
 const backgroundVertexSource = `
 attribute vec2 aPosition;
@@ -228,6 +238,22 @@ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
 gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
 gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
 gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([70,110,150,255]));
+const colliders = [
+  {x:-6,z:-8,w:6,d:4,h:5},
+  {x:6,z:-10,w:5,d:4,h:6},
+  {x:0,z:-16,w:8,d:3,h:7},
+  {x:-2,z:4,w:1,d:1,h:1},
+  {x:3,z:2,w:1,d:1,h:1},
+  {x:4,z:-3,w:1,d:1,h:1},
+  {x:-5,z:-2,w:1,d:1,h:1}
+];
+function collides(x,z,radius=0.45,y=0) {
+  if (x < -20+radius || x > 20-radius || z < -20+radius || z > 20-radius) return true;
+  for (const box of colliders) {
+    if (y < box.h && Math.abs(x-box.x) < box.w/2+radius && Math.abs(z-box.z) < box.d/2+radius) return true;
+  }
+  return false;
+}
 const player = {x:0,z:8,yaw:0,pitch:0,health:100,maxHealth:100,credits:100,cooldown:0,flightHeight:3};
 const npc = {x:1.5,z:6};
 const ship = {x:-4,z:10,angle:0};
@@ -309,8 +335,10 @@ function updateEnemy(dt) {
   const dz = player.z-enemy.z;
   const range = Math.hypot(dx,dz);
   if (range > 3) {
-    enemy.x += dx/range*2*dt;
-    enemy.z += dz/range*2*dt;
+    const nextX = enemy.x+dx/range*2*dt;
+    const nextZ = enemy.z+dz/range*2*dt;
+    if (!collides(nextX,enemy.z,0.4)) enemy.x = nextX;
+    if (!collides(enemy.x,nextZ,0.4)) enemy.z = nextZ;
   }
   if (range < 12 && enemy.cooldown <= 0) {
     const eye = getEye();
@@ -326,7 +354,7 @@ function updateBullets(dt) {
     bullet.y += bullet.vy*dt;
     bullet.z += bullet.vz*dt;
     bullet.life -= dt;
-    let remove = bullet.life <= 0;
+    let remove = bullet.life <= 0 || bullet.y <= 0 || collides(bullet.x,bullet.z,0.05,bullet.y);
     if (quest === 'active' && enemy.alive && distance3(bullet,[enemy.x,1,enemy.z]) < .8) {
       enemy.health -= 25;
       remove = true;
@@ -345,7 +373,7 @@ function updateBullets(dt) {
     bullet.y += bullet.vy*dt;
     bullet.z += bullet.vz*dt;
     bullet.life -= dt;
-    let remove = bullet.life <= 0;
+    let remove = bullet.life <= 0 || bullet.y <= 0 || collides(bullet.x,bullet.z,0.05,bullet.y);
     if (distance3(bullet,getEye()) < .6) {
       player.health -= 10;
       remove = true;
@@ -372,8 +400,12 @@ function update(dt) {
     mx /= length;
     mz /= length;
     const speed = inShip?10:5;
-    player.x = clamp(player.x+mx*speed*dt,-20,20);
-    player.z = clamp(player.z+mz*speed*dt,-20,20);
+    const nextX = player.x+mx*speed*dt;
+    const nextZ = player.z+mz*speed*dt;
+    const radius = inShip ? 0.8 : 0.45;
+    const height = inShip ? player.flightHeight : 0;
+    if (!collides(nextX,player.z,radius,height)) player.x = nextX;
+    if (!collides(player.x,nextZ,radius,height)) player.z = nextZ;
   }
   if (inShip) {
     if (keys.has('KeyQ')) player.flightHeight = clamp(player.flightHeight+4*dt,1,12);
@@ -405,11 +437,14 @@ function drawBackground() {
   gl.enable(gl.DEPTH_TEST);
 }
 function drawBuilding(x,z,w,h,d,accent) {
+  drawMesh(cubeMesh,modelMatrix(x,.02,z,w*1.1,.02,d*1.1),[.01,.015,.025],null);
   drawMesh(cubeMesh,modelMatrix(x,h/2,z,w,h,d),[.12,.18,.28],null);
+  drawMesh(cubeMesh,modelMatrix(x,h+1,z,.15,2,.15),accent,null);
   for (let i=0;i<4;i++) drawMesh(cubeMesh,modelMatrix(x-w*.35+i*w*.23,h*.65,z+d/2+.03,w*.12,.12,.05),accent,null);
   drawMesh(cubeMesh,modelMatrix(x,h*.25,z+d/2+.03,w*.8,.08,.05),accent,null);
 }
 function drawHumanoid(x,z,color,angle) {
+  drawMesh(cubeMesh,modelMatrix(x,.02,z,1.1,.02,1.1),[.01,.015,.025],null);
   const forward = [Math.sin(angle),0,-Math.cos(angle)];
   const right = [Math.cos(angle),0,Math.sin(angle)];
   const part = (dx,y,dz,sx,sy,sz,partColor) => {
@@ -424,12 +459,17 @@ function drawHumanoid(x,z,color,angle) {
   part(.25,.4,0,.3,.8,.3,[.1,.12,.16]);
   part(-.25,.4,0,.3,.8,.3,[.1,.12,.16]);
   part(.35,1.2,.65,.15,.15,.9,[.05,.05,.07]);
+  part(.45,1.45,0,.25,.25,.3,color);
+  part(-.45,1.45,0,.25,.25,.3,color);
+  part(0,1.2,-.35,.5,.6,.25,[.1,.15,.22]);
+  part(0,1.9,.28,.35,.12,.08,[.2,.9,1]);
 }
 function drawShip() {
   const y = inShip?player.flightHeight-1:1.2;
   const angle = ship.angle;
   const forward = [Math.sin(angle),0,-Math.cos(angle)];
   const right = [Math.cos(angle),0,Math.sin(angle)];
+  drawMesh(cubeMesh,modelMatrix(ship.x,.02,ship.z,inShip?2.5:1.8,.02,inShip?3.5:2.8),[.01,.015,.025],null);
   const part = (dx,dy,dz,sx,sy,sz,color) => {
     const wx = ship.x+right[0]*dx+forward[0]*dz;
     const wz = ship.z+right[2]*dx+forward[2]*dz;
@@ -441,6 +481,8 @@ function drawShip() {
   part(0,.35,-.5,.6,.4,.8,[.3,.6,.7]);
   part(.5,0,1.1,.25,.25,.3,[.2,.9,1]);
   part(-.5,0,1.1,.25,.25,.3,[.2,.9,1]);
+  part(1.4,.12,0,1.2,.05,.2,[.2,.9,1]);
+  part(-1.4,.12,0,1.2,.05,.2,[.2,.9,1]);
 }
 function drawBullets() {
   for (const bullet of bullets) drawMesh(cubeMesh,modelMatrix(bullet.x,bullet.y,bullet.z,.08,.08,.08),[.2,.9,1],null);
@@ -452,7 +494,10 @@ function drawWorld() {
   drawBuilding(-6,-8,6,5,4,[.2,.85,1]);
   drawBuilding(6,-10,5,6,4,[1,.35,.65]);
   drawBuilding(0,-16,8,7,3,[1,.65,.2]);
-  for (const crate of [[-2,4],[3,2],[4,-3],[-5,-2]]) drawMesh(cubeMesh,modelMatrix(crate[0],.5,crate[1],1,1,1),[.2,.28,.36],null);
+  for (const crate of [[-2,4],[3,2],[4,-3],[-5,-2]]) {
+    drawMesh(cubeMesh,modelMatrix(crate[0],.02,crate[1],1.2,.02,1.2),[.01,.015,.025],null);
+    drawMesh(cubeMesh,modelMatrix(crate[0],.5,crate[1],1,1,1),[.2,.28,.36],null);
+  }
   drawHumanoid(npc.x,npc.z,[.7,.35,.15],0);
   if (enemy.alive) {
     const angle = Math.atan2(player.x-enemy.x,-(player.z-enemy.z));
