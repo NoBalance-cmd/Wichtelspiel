@@ -2,11 +2,31 @@
 
 #include "Camera/CameraComponent.h"
 #include "Components/InputComponent.h"
+#include "Components/SceneComponent.h"
 #include "Components/SpringArmComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "UObject/ConstructorHelpers.h"
+
+namespace
+{
+    struct FVisualPart
+    {
+        const TCHAR* Name;
+        FVector Location;
+        FVector Scale;
+    };
+
+    void ConfigureVisual(UStaticMeshComponent* Visual, USceneComponent* Parent, UStaticMesh* Mesh, const FVector& Location, const FVector& Scale)
+    {
+        Visual->SetupAttachment(Parent);
+        Visual->SetStaticMesh(Mesh);
+        Visual->SetRelativeLocation(Location);
+        Visual->SetRelativeScale3D(Scale);
+        Visual->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    }
+}
 
 AStarboundCharacter::AStarboundCharacter()
 {
@@ -37,22 +57,36 @@ AStarboundCharacter::AStarboundCharacter()
 
     if (CubeAsset.Succeeded())
     {
-        UStaticMeshComponent* BodyVisual = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("BodyVisual"));
-        BodyVisual->SetupAttachment(RootComponent);
-        BodyVisual->SetStaticMesh(CubeAsset.Object);
-        BodyVisual->SetRelativeLocation(FVector(0.0f, 0.0f, 80.0f));
-        BodyVisual->SetRelativeScale3D(FVector(0.45f, 0.35f, 0.8f));
-        BodyVisual->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+        const FVisualPart CubeParts[] =
+        {
+            {TEXT("Torso"), FVector(0.0f, 0.0f, 95.0f), FVector(0.35f, 0.55f, 0.75f)},
+            {TEXT("ChestPlate"), FVector(20.0f, 0.0f, 100.0f), FVector(0.08f, 0.45f, 0.45f)},
+            {TEXT("Backpack"), FVector(-25.0f, 0.0f, 100.0f), FVector(0.18f, 0.4f, 0.5f)},
+            {TEXT("ShoulderLeft"), FVector(0.0f, 45.0f, 125.0f), FVector(0.25f, 0.18f, 0.18f)},
+            {TEXT("ShoulderRight"), FVector(0.0f, -45.0f, 125.0f), FVector(0.25f, 0.18f, 0.18f)},
+            {TEXT("ArmLeft"), FVector(0.0f, 50.0f, 90.0f), FVector(0.18f, 0.15f, 0.45f)},
+            {TEXT("ArmRight"), FVector(0.0f, -50.0f, 90.0f), FVector(0.18f, 0.15f, 0.45f)},
+            {TEXT("LegLeft"), FVector(0.0f, 18.0f, 35.0f), FVector(0.22f, 0.18f, 0.55f)},
+            {TEXT("LegRight"), FVector(0.0f, -18.0f, 35.0f), FVector(0.22f, 0.18f, 0.55f)},
+            {TEXT("BootLeft"), FVector(10.0f, 18.0f, 5.0f), FVector(0.35f, 0.2f, 0.12f)},
+            {TEXT("BootRight"), FVector(10.0f, -18.0f, 5.0f), FVector(0.35f, 0.2f, 0.12f)},
+            {TEXT("Visor"), FVector(20.0f, 0.0f, 165.0f), FVector(0.08f, 0.3f, 0.12f)},
+            {TEXT("BlasterBody"), FVector(45.0f, -45.0f, 90.0f), FVector(0.6f, 0.12f, 0.12f)},
+            {TEXT("BlasterBarrel"), FVector(85.0f, -45.0f, 90.0f), FVector(0.4f, 0.06f, 0.06f)},
+            {TEXT("BlasterGrip"), FVector(45.0f, -45.0f, 75.0f), FVector(0.12f, 0.1f, 0.25f)}
+        };
+
+        for (const FVisualPart& Part : CubeParts)
+        {
+            UStaticMeshComponent* Visual = CreateDefaultSubobject<UStaticMeshComponent>(Part.Name);
+            ConfigureVisual(Visual, RootComponent, CubeAsset.Object, Part.Location, Part.Scale);
+        }
     }
 
     if (SphereAsset.Succeeded())
     {
-        UStaticMeshComponent* HeadVisual = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("HeadVisual"));
-        HeadVisual->SetupAttachment(RootComponent);
-        HeadVisual->SetStaticMesh(SphereAsset.Object);
-        HeadVisual->SetRelativeLocation(FVector(0.0f, 0.0f, 155.0f));
-        HeadVisual->SetRelativeScale3D(FVector(0.5f, 0.5f, 0.5f));
-        HeadVisual->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+        UStaticMeshComponent* Helmet = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Helmet"));
+        ConfigureVisual(Helmet, RootComponent, SphereAsset.Object, FVector(0.0f, 0.0f, 165.0f), FVector(0.5f, 0.5f, 0.5f));
     }
 }
 
