@@ -1,0 +1,1042 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>SURVIVING STAR – Bounty Hunter der Galaxis</title>
+<style>
+html,body{margin:0;padding:0;background:#04060d;color:#cfe6ff;font-family:'Segoe UI',system-ui,sans-serif;overflow:hidden;user-select:none}
+#gl{position:fixed;inset:0;width:100vw;height:100vh;display:block}
+button{font-family:inherit}
+.tb{position:fixed;top:8px;right:10px;display:flex;gap:6px;z-index:20}
+.tb button{background:#101c33cc;color:#9fd4ff;border:1px solid #2b4a75;border-radius:8px;padding:6px 10px;cursor:pointer;font-size:13px}
+.tb button:hover{background:#1b2f55}
+#hud{position:fixed;top:8px;left:10px;z-index:15;pointer-events:none}
+.hbox{background:#0a1326cc;border:1px solid #2b4a75;border-radius:10px;padding:6px 12px;font-size:13px;color:#9fd4ff;margin-bottom:6px}
+#stats{min-width:230px}
+#stats .bar{height:10px;background:#1a2440;border-radius:5px;overflow:hidden;margin:3px 0}
+#stats .bar i{display:block;height:100%;border-radius:5px}
+#hpbar i{background:#e04030}#shbar i{background:#3a9ad8}#fuelbar i{background:#d8a83a}#xpbar i{background:#7fd08a}
+#credits{color:#ffd98a;font-size:15px;font-weight:bold}
+#tracker{max-width:340px;font-size:12.5px;line-height:1.45}
+#tracker b{color:#ffd98a}
+#loc{position:fixed;bottom:12px;left:12px;z-index:15;background:#0a1326cc;border:1px solid #2b4a75;border-radius:10px;padding:6px 14px;font-size:14px;color:#9fd4ff;pointer-events:none}
+#interact{position:fixed;left:50%;bottom:110px;transform:translateX(-50%);z-index:16;background:#14304fcc;border:1px solid #5b9ad8;color:#dff2ff;border-radius:10px;padding:8px 18px;font-size:15px;display:none;pointer-events:none}
+#crosshair{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:14;pointer-events:none;color:#9fd4ff88;font-size:18px}
+#toasts{position:fixed;left:50%;bottom:160px;transform:translateX(-50%);z-index:30;pointer-events:none;text-align:center}
+.toast{display:inline-block;background:#0e2244e8;border:1px solid #3a7ac9;color:#dff2ff;padding:8px 16px;border-radius:10px;margin-top:6px;font-size:14px;animation:tfade 3.4s forwards}
+@keyframes tfade{0%{opacity:0;transform:translateY(8px)}10%{opacity:1;transform:none}80%{opacity:1}100%{opacity:0}}
+.panel{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:720px;max-width:94vw;max-height:86vh;overflow:auto;background:#0b1626f5;border:2px solid #3a7ac9;border-radius:14px;padding:18px 22px;z-index:40;display:none}
+.panel h2{margin:2px 0 12px;color:#ffd98a;text-align:center;font-size:22px}
+.panel h3{color:#9fd4ff;margin:14px 0 6px;font-size:15px;border-bottom:1px solid #24405e;padding-bottom:3px}
+.card{border:1px solid #24405e;border-radius:10px;padding:9px 12px;margin:8px 0;background:#0d1a30}
+.card.main{border-color:#d4574f}
+.card h4{margin:0 0 4px;font-size:14.5px;color:#ffe3a6}
+.card .tag{font-size:11px;padding:1px 7px;border-radius:8px;background:#7a3230;margin-left:6px;color:#fff}
+.card .tag.nb{background:#2c5a7a}
+.card .tag.dn{background:#2c7a45}
+.card p{margin:3px 0;font-size:13px;color:#b8d2f0}
+.card ul{margin:4px 0 6px 16px;padding:0;font-size:12.5px;color:#cfe0ff}
+.card li.done{color:#7fd08a;text-decoration:line-through}
+.card li.cur{color:#ffd98a}
+.btn{background:#1d3a63;color:#dff2ff;border:1px solid #3a7ac9;border-radius:8px;padding:7px 14px;cursor:pointer;font-size:13px;margin:2px}
+.btn:hover{background:#27508a}
+.btn.ok{background:#2c6a3f;border-color:#4fa06a}
+.btn.warn{background:#6a3227;border-color:#c95a4a}
+.btn:disabled{opacity:.4;cursor:default}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.slotrow{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0}
+.slot{width:52px;height:52px;background:#122441cc;border:1px solid #2b4a75;border-radius:9px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:19px;position:relative}
+.slot small{font-size:9px;color:#ffd98a;position:absolute;bottom:2px}
+.slot.eq{border-color:#ffd98a;background:#2a3a20cc}
+#dlg{position:fixed;left:50%;bottom:40px;transform:translateX(-50%);width:760px;max-width:94vw;background:#0b1626f7;border:2px solid #c9a15a;border-radius:14px;padding:16px 20px;z-index:45;display:none}
+#dlg .who{color:#ffd98a;font-weight:bold;font-size:16px;margin-bottom:6px}
+#dlg .txt{color:#dff2ff;font-size:14.5px;line-height:1.5;margin-bottom:12px;white-space:pre-line}
+#dlgOpts{display:flex;flex-direction:column;gap:6px}
+#dlgOpts button{text-align:left;background:#122441;border:1px solid #3a7ac9;color:#dff2ff;border-radius:8px;padding:8px 12px;cursor:pointer;font-size:13.5px}
+#dlgOpts button:hover{background:#1d3a63}
+#galmap{position:fixed;inset:0;background:#020409f5;z-index:50;display:none}
+#galmap canvas{position:absolute;inset:0}
+#galmap .gm-top{position:absolute;top:14px;left:50%;transform:translateX(-50%);text-align:center;z-index:2;pointer-events:none}
+#galmap .gm-top h2{color:#ffd98a;margin:0;font-size:24px}
+#galmap .gm-top p{color:#9fd4ff;font-size:13px;margin:4px 0 0}
+#gmInfo{position:absolute;bottom:20px;left:50%;transform:translateX(-50%);width:560px;max-width:92vw;background:#0b1626f5;border:2px solid #3a7ac9;border-radius:14px;padding:14px 18px;z-index:2;display:none}
+#gmInfo h3{color:#ffe3a6;margin:0 0 6px;font-size:17px}
+#gmInfo p{font-size:13px;color:#b8d2f0;margin:4px 0}
+#gmClose{position:absolute;top:14px;right:14px;z-index:2}
+#loadfile{display:none}
+#title{position:fixed;inset:0;background:radial-gradient(ellipse at 50% 30%,#12294f 0%,#04060d 70%);z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+#title h1{font-size:52px;color:#ffd98a;margin:0;text-shadow:0 0 30px #3a7ac988,0 0 90px #3a7ac955;letter-spacing:6px}
+#title h2{font-size:16px;color:#9fd4ff;font-weight:normal;margin:8px 0 30px;letter-spacing:3px}
+#title p{color:#7fa3cc;font-size:13px;max-width:640px;line-height:1.6}
+#title .btn{font-size:16px;padding:12px 26px;margin:6px}
+#death{position:fixed;inset:0;background:#1a0505f0;z-index:60;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+#death h1{color:#ff6a5a;font-size:44px}
+#keysHelp{position:fixed;bottom:12px;right:12px;z-index:15;background:#0a1326aa;border:1px solid #24405e;border-radius:10px;padding:6px 12px;font-size:11.5px;color:#7fa3cc;max-width:330px;line-height:1.5;pointer-events:none}
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<div id="crosshair">✛</div>
+<div id="hud">
+ <div class="hbox" id="stats">
+  <div id="credits">💠 0 Credits</div>
+  <div class="bar" id="hpbar"><i></i></div>
+  <div class="bar" id="shbar"><i></i></div>
+  <div class="bar" id="fuelbar"><i></i></div>
+  <div class="bar" id="xpbar"><i></i></div>
+  <div id="lvltag" style="font-size:11.5px;color:#7fd08a"></div>
+ </div>
+ <div class="hbox" id="tracker"></div>
+</div>
+<div id="loc"></div>
+<div id="interact"></div>
+<div id="keysHelp">WASD bewegen · Maus umsehen (Klick = fangen) · LMB schießen · E interagieren · SPRINGEN Leertaste · Shift sprinten · Q Quests · I Inventar · C Crafting · M Galaxiekarte (im Schiff) · N Schiff/Menü · F Musik · Speichern über Schiff-Menü</div>
+<div class="tb" id="toolbar"></div>
+<div id="toasts"></div>
+<div class="panel" id="questsP"></div>
+<div class="panel" id="invP"></div>
+<div class="panel" id="craftP"></div>
+<div class="panel" id="shopP"></div>
+<div class="panel" id="shipP"></div>
+<div class="panel" id="equipP"></div>
+<div id="dlg"><div class="who" id="dlgWho"></div><div class="txt" id="dlgTxt"></div><div id="dlgOpts"></div></div>
+<div id="galmap"><canvas id="gmc"></canvas><div class="gm-top"><h2>GALAXIE – 20 Planeten</h2><p id="gmFuel">Treibstoff: 100</p><p style="color:#7fa3cc;font-size:12px">Planet anklicken, dann „Reise starten". Im Orbit: „Landen".</p></div><button class="btn" id="gmClose">✖ Schließen (M)</button><div id="gmInfo"></div></div>
+<div id="title">
+ <h1>SURVIVING STAR</h1>
+ <h2>BOUNTY HUNTER DER GALAXIS · 20 PLANETEN · EINE LEGENDE</h2>
+ <p>Du startest als unbekannter Kopfgeldjäger mit einem alten Frachter, einem einfachen Blaster und 500 Credits.<br>
+ Zwanzig Welten warten: Kopfgelder, Schmuggel, Fraktionen, verlassene Anlagen, Raumkämpfe und eine Geschichte in 4 Kapiteln.</p>
+ <button class="btn ok" id="btnNew">🚀 NEUES SPIEL</button>
+ <button class="btn" id="btnLoadSave">📂 Spielstand laden</button>
+ <p style="margin-top:26px;font-size:11.5px">Autosave jede 30 s und beim Verlassen · Spielstand per Schiff-Menü auch als Datei (SurvivingStar_Spielstand.json)</p>
+</div>
+<div id="death"><h1>💥 SCHIFF ZERSTÖRT / JÄGER GEFALLEN</h1><p id="deathTxt" style="color:#ffb0a0"></p><button class="btn" id="btnRespawn">🔁 Letzter Savepunkt</button></div>
+<input type="file" id="loadfile" accept=".json">
+<script>
+'use strict';
+/* ============ SURVIVING STAR – Single-File 3D Space-RPG ============ */
+/* Eigener Canvas-2D-3D-Renderer (offline-fähig, kein CDN) */
+const $=id=>document.getElementById(id);
+const clamp=(v,a,b)=>v<a?a:v>b?b:v, lerp=(a,b,t)=>a+(b-a)*t, TAU=Math.PI*2;
+const dist2=(x1,z1,x2,z2)=>{const dx=x1-x2,dz=z1-z2;return Math.sqrt(dx*dx+dz*dz)};
+function mulberry(seed){let s=seed>>>0;return function(){s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+/* 2D-Value-Noise für Terrain */
+function makeNoise(seed){const r=mulberry(seed);const g=new Float32Array(256*256);for(let i=0;i<g.length;i++)g[i]=r();
+ const at=(x,y)=>g[((y&255)<<8)|(x&255)];
+ function n2(x,y){const xi=Math.floor(x),yi=Math.floor(y),xf=x-xi,yf=y-yi,u=xf*xf*(3-2*xf),v=yf*yf*(3-2*yf);
+  return lerp(lerp(at(xi,yi),at(xi+1,yi),u),lerp(at(xi,yi+1),at(xi+1,yi+1),u),v)}
+ return function(x,y,oct){let a=0,amp=1,f=1,tot=0;for(let o=0;o<oct;o++){a+=n2(x*f,y*f)*amp;tot+=amp;amp*=.5;f*=2}return a/tot}}
+/* --- Audio (prozedural, WebAudio) --- */
+let AC=null;const MUSIC={on:false,step:0,timer:null};
+function ac(){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();return AC}catch(e){return null}}
+function beep(f,d,type,vol){const c=ac();if(!c)return;const o=c.createOscillator(),g=c.createGain();o.type=type||'sine';o.frequency.value=f;g.gain.value=vol||.05;o.connect(g);g.connect(c.destination);const t=c.currentTime;g.gain.setValueAtTime(g.gain.value,t);g.gain.exponentialRampToValueAtTime(.0001,t+(d||.15));o.start(t);o.stop(t+(d||.15))}
+function noiseBurst(d,vol,filt){const c=ac();if(!c)return;const n=c.sampleRate*d,buf=c.createBuffer(1,n,c.sampleRate),ch=buf.getChannelData(0);for(let i=0;i<n;i++)ch[i]=(Math.random()*2-1)*(1-i/n);
+ const s=c.createBufferSource();s.buffer=buf;const f=c.createBiquadFilter();f.type='lowpass';f.frequency.value=filt||900;const g=c.createGain();g.gain.value=vol||.08;s.connect(f);f.connect(g);g.connect(c.destination);s.start()}
+function laserSfx(){beep(880,.09,'sawtooth',.04);beep(440,.14,'square',.03)}
+function hitSfx(){noiseBurst(.12,.1,1400)}
+const THEME=[[220,.4],[261,.4],[329,.6],[261,.4],[220,.4],[174,.6],[196,.4],[220,.8],[0,.2]];
+MUSIC.tick=()=>{if(!MUSIC.on)return;const c=THEME[MUSIC.step%THEME.length];if(c[0]>0)beep(c[0],c[1]*1.4,'triangle',.03);if(MUSIC.step%4===0)beep(55,.5,'sine',.05);MUSIC.step++};
+function toggleMusic(){if(!MUSIC.on){MUSIC.on=true;MUSIC.timer=setInterval(MUSIC.tick,320);toast('🔊 Soundtrack an')}else{MUSIC.on=false;clearInterval(MUSIC.timer);toast('🔇 Soundtrack aus')}}
+/* --- Fraktionen --- */
+const FACTIONS={
+ bundes:{name:'Galaktischer Bund',col:'#3a9ad8',rep:0},
+ syndikat:{name:'Rotkrallen-Syndikat',col:'#d4574f',rep:0},
+ gilde:{name:'Jägergilde',col:'#d8a83a',rep:0},
+ korporat:{name:'Helion-Konzern',col:'#7fd08a',rep:0},
+ freiheit:{name:'Freie Flotten',col:'#b98ad8',rep:0}};
+function repLabel(v){return v>=60?'Verbündet':v>=30?'Respektiert':v>=10?'Angesehen':v<=-30?'Geächtet':v<=-10?'Verhasst':'Neutral'}
+/* --- Items / Waren --- */
+const ITEMS={
+ blaster1:{n:'Standard-Blaster',ic:'🔫',type:'waffe',dmg:12,price:120,desc:'Zuverlässige Energiepistole.'},
+ blaster2:{n:'Puls-Karabiner',ic:'🔫',type:'waffe',dmg:20,price:520,desc:'Mittlere Reichweite, hohe Feuerrate.'},
+ blaster3:{n:'Plasma-Gewehr',ic:'🔫',type:'waffe',dmg:32,price:1600,desc:'Militärtechnologie. Penetriert Schilde.'},
+ rifle:{n:'Sniper-Ionenlanze',ic:'🎯',type:'waffe',dmg:55,price:3400,desc:'Präzision auf große Distanz.'},
+ ruest1:{n:'Leichte Jägerrüstung',ic:'🥼',type:'ruestung',def:4,price:150,desc:'Schutz +4'},
+ ruest2:{n:'Komposit-Plattenpanzer',ic:'🛡️',type:'ruestung',def:12,price:900,desc:'Schutz +12'},
+ ruest3:{n:'Exo-Kampfhülle',ic:'🦾',type:'ruestung',def:24,price:2800,desc:'Schutz +24, integrierter Schild-Booster'},
+ helm1:{n:'Scan-Helm',ic:'⛑️',type:'helm',scan:1,price:400,desc:'Zeigt Ziele-Info & Questmarkierungen weiter entfernt'},
+ medkit:{n:'Med-Kit',ic:'💉',type:'verbrauch',price:80,desc:'Heilt 60 LP (Taste H)'},
+ schildcell:{n:'Schildzelle',ic:'🔋',type:'verbrauch',price:110,desc:'Lädt Schilde voll auf (Taste J)'},
+ stim:{n:'Kampfstimulanz',ic:'⚡',type:'verbrauch',price:150,desc:'+50% Schaden für 60 s'},
+ lockpick:{n:'Hacking-Kit',ic:'🗝️',type:'werkzeug',price:300,desc:'Öffnet verschlossene Türen in Anlagen'},
+ trinket:{n:'Glückstalisman',ic:'🧿',type:'talisman',price:600,desc:'+10% Verkaufspreise'},
+ eisenerz:{n:'Eisenerz',ic:'⛏️',type:'ware',base:14},
+ kristallerz:{n:'Kristallerz',ic:'💎',type:'ware',base:60},
+ sporen:{n:'Bio-Sporen',ic:'🍄',type:'ware',base:40},
+ salz:{n:'Thermalsalz',ic:'🧂',type:'ware',base:22},
+ relictech:{n:'Relikt-Tech',ic:'🛰️',type:'ware',base:150},
+ gaszelle:{n:'Edelgas-Zelle',ic:'🧪',type:'ware',base:35},
+ piracy:{n:'Piratenplunder',ic:'🏴‍☠️',type:'ware',base:30},
+ artifact:{n:'Vorläufer-Artefakt',ic:'🔮',type:'ware',base:400},
+ wasser:{n:'Eiswasser',ic:'🧊',type:'ware',base:10},
+ datasplitter:{n:'Daten-Splitter',ic:'💾',type:'ware',base:90}};
+const icon=id=>(ITEMS[id]||{}).ic||'❔';
+/* --- Schiffsklassen --- */
+const SHIPS={
+ shuttle:{n:'Alter Frachter „Mowe"',hp:100,dmg:8,spd:1,cargo:40,tank:100,price:0},
+ scout:{n:'Scout „Falkenflügel"',hp:140,dmg:16,spd:1.35,cargo:60,tank:120,price:4500},
+ corsair:{n:'Korsar „Nachtstern"',hp:200,dmg:26,spd:1.2,cargo:90,tank:140,price:12000},
+ dread:{n:'Leichter Dreadnought „Vareth"',hp:320,dmg:40,spd:1.0,cargo:140,tank:180,price:30000}};
+const SHIP_UPG=[
+ {id:'waffe',n:'Schiffswaffe +',levels:3,cost:[800,2400,6000],desc:'+25% Schiffsschaden je Stufe'},
+ {id:'panzer',n:'Hüllenpanzer +',levels:3,cost:[600,1800,4500],desc:'+30% Hülle je Stufe'},
+ {id:'tank',n:'Erweiterungstank +',levels:2,cost:[500,1500],desc:'+40 Treibstoffkapazität je Stufe'},
+ {id:'antrieb',n:'Antriebstrimmung +',levels:2,cost:[700,2000],desc:'+15% Reisegeschwindigkeit, -15% Spritverbrauch'}];
+/* --- globaler Zustand --- */
+let G=null;
+function newGameState(){return{
+ screen:'title',planet:0,time:8*60,day:1,weatherTimer:0,weather:0,
+ credits:500,hp:100,hpMax:100,shield:50,shieldMax:50,xp:0,level:1,skillPts:0,
+ skills:{combat:0,trade:0,tech:0},
+ inv:{blaster1:1,ruest1:1,medkit:2},equip:{waffe:'blaster1',ruestung:'ruest1',helm:null},
+ ship:{cls:'shuttle',hp:100,fuel:100,cargo:{},upg:{waffe:0,panzer:0,tank:0,antrieb:0}},
+ rep:{bundes:0,syndikat:0,gilde:0,korporat:0,freiheit:0},
+ fame:0,story:{} ,flags:{},questState:{},visited:{},discovered:{},killed:{},
+ pos:{x:0,z:0,yaw:0},firstLand:true}}
+function shipStat(){const s=G.ship,c=SHIPS[s.cls];return{
+ hp:Math.round(c.hp*(1+.3*s.upg.panzer)),dmg:Math.round(c.dmg*(1+.25*s.upg.waffe)),
+ spd:c.spd*(1+.15*s.upg.antrieb),cargo:c.cargo,tank:c.tank+40*s.upg.tank,cost:c.price}}
+function cargoUsed(){let u=0;for(const k in G.ship.cargo)u+=G.ship.cargo[k];return u}
+function addItem(id,n,quiet){G.inv[id]=(G.inv[id]||0)+n;if(!quiet){beep(660,.1,'triangle');toast('✨ '+ITEMS[id].n+(n>1?' ×'+n:'')+' erhalten')}renderPanels()}
+function remItem(id,n){if((G.inv[id]||0)<n)return false;G.inv[id]-=n;if(G.inv[id]<=0)delete G.inv[id];return true}
+function addCredits(n){G.credits+=n;if(n>0)toast('💠 +'+n+' Credits');else toast('💠 '+n+' Credits');renderPanels()}
+function giveXP(n){G.xp+=n;while(G.xp>=xpNeed()){G.xp-=xpNeed();G.level++;G.skillPts++;G.hpMax+=10;G.hp=G.hpMax;beep(880,.3,'triangle');toast('⭐ LEVEL '+G.level+'! +1 Skillpunkt (N-Menü)')}}
+function xpNeed(){return 100+G.level*60}
+function addRep(f,n){if(!FACTIONS[f])return;G.rep[f]=clamp(G.rep[f]+n,-100,100);if(n>0)toast('🤝 '+FACTIONS[f].name+': +'+n+' Ruf');else toast('💢 '+FACTIONS[f].name+': '+n+' Ruf')}
+function toast(msg){const d=document.createElement('div');d.className='toast';d.innerHTML=msg;$('toasts').appendChild(d);setTimeout(()=>d.remove(),3400)}
+/* ============ GALAXIE: 20 Planeten ============ */
+/* [id, name, seed, skyTag, fog, groundA, groundB, rock, rough, hScale, water, wetter, grav, res[], econ, faction, wildlife{kind,hostile}, siedlung, desc, locations[3]] */
+const PLANETS=[
+{id:'vareth',n:'Vareth Prime',seed:101,skyD:'#7fb8e8',skyN:'#0a1030',fog:'#a8c8e0',gA:'#4a7a3d',gB:'#6a9a55',rock:'#7a7f88',rough:1.0,hS:14,water:4.5,wet:'Regen',grav:9.8,res:['eisenerz','sporen'],econ:1.0,fac:'bundes',wild:{k:'Grazer',hostile:false},set:'Hafenstadt Apex',desc:'Grüner Bund-Makrokosmos: Ackerplateaus, Regenwälder, die erste Hauptwelt der Galaxis.',locs:['Alte Bund-Festung','Ueberflutete Mine','Pilotendenkmal']},
+{id:'nyx7',n:'Nyx-7',seed:202,skyD:'#4a3a6a',skyN:'#05040f',fog:'#3a2a55',gA:'#3a3350',gB:'#554a70',rock:'#2a2540',rough:1.4,hS:20,water:-1,wet:'Ascheregen',grav:8.2,res:['kristallerz','relictech'],econ:1.25,fac:'syndikat',wild:{k:'Schattenläufer',hostile:true},set:'Krallen-Nest',desc:'Dämmerwelt unter ewigem Ascheregen. Das Syndikat bezahlt hier gut — und fragt nie.',locs:['Wrack der Zenith','Schmuggler-Tunnel','Obsidian-Spalte']},
+{id:'kharos',n:'Kharos',seed:303,skyD:'#e8b06a',skyN:'#20100a',fog:'#d8a06a',gA:'#c08a4a',gB:'#e0b070',rock:'#9a6a3a',rough:.8,hS:10,water:-1,wet:'Sandsturm',grav:11.1,res:['salz','eisenerz'],econ:.85,fac:'bundes',wild:{k:'Dünenwurm',hostile:true},set:'Salzmarkt Dharra',desc:'Ockerfarbene Wüstenwelt. Thermalsalz ist hier stärker als Credits — fast.',locs:['Gefallene Karawane','Salzplatten-See','Wächter-Ruine']},
+{id:'elysion',n:'Elysion',seed:404,skyD:'#a8d8f0',skyN:'#0c1a38',fog:'#c8e8f5',gA:'#5a9a6a',gB:'#8ac0a0',rock:'#8a92a0',rough:.7,hS:9,water:6,wet:'Klar',grav:9.1,res:['sporen','wasser'],econ:1.15,fac:'bundes',wild:{k:'Licht-Wespen',hostile:false},set:'Gartenstadt Solmara',desc:'Paradieswelt des Bundes: weiße Türme über Blumenmeeren und ruhigen Seen.',locs:['Bund-Akademie','Insel-Kloster','Versunkener Pavillon']},
+{id:'dravok',n:'Dravok',seed:505,skyD:'#c04a3a',skyN:'#180604',fog:'#a83a30',gA:'#6a3028',gB:'#8a4030',rock:'#4a2018',rough:1.6,hS:24,water:-1,wet:'Feuersturm',grav:12.4,res:['eisenerz','relictech'],econ:.95,fac:'syndikat',wild:{k:'Magmaboxer',hostile:true},set:'Glutschmiede',desc:'Vulkanwelt der Schmiede. Piraten kaufen hier Waffen, die niemand sehen will.',locs:['Kaldera-Werk','Aschefeld-Lager','Eingeschlossener Bunker']},
+{id:'thalassa',n:'Thalassa',seed:606,skyD:'#5ac8d8',skyN:'#082030',fog:'#88d8e0',gA:'#3a8a80',gB:'#5ab0a5',rock:'#6a8a92',rough:.9,hS:12,water:8,wet:'Sturm',grav:8.8,res:['wasser','gaszelle'],econ:1.05,fac:'freiheit',wild:{k:'Riffgleiter',hostile:false},set:'Schwimmhafen Nerida',desc:'Ozeanwelt mit Archipel-Städten. Die Freien Flotten tanken hier Seelen und Sprit.',locs:['Tiefseekanal','Wrack-Kathedrale','Gezeiten-Plattform']},
+{id:'cryon',n:'Cryon',seed:707,skyD:'#cfe4f5',skyN:'#0a1428',fog:'#dfeaf5',gA:'#cfe0ee',gB:'#eef4fa',rock:'#9ab0c8',rough:1.1,hS:16,water:2,wet:'Schneesturm',grav:7.6,res:['wasser','kristallerz'],econ:.8,fac:'bundes',wild:{k:'Frostklaue',hostile:true},set:'Eisstation Meridian',desc:'Gletscherwelt. Unter dem Eis ruht ein Vorläufer-Signal, das niemand erklären kann.',locs:['Vorläufer-Sonde','Gefrorener Expeditionslaster','Eiskathedrale']},
+{id:'vexx',n:'Vexx',seed:808,skyD:'#8a5ad0',skyN:'#12082a',fog:'#7a4ac0',gA:'#4a3a68',gB:'#6a5a90',rock:'#382a52',rough:1.3,hS:18,water:-1,wet:'Plasmaregen',grav:9.4,res:['kristallerz','datasplitter'],econ:1.3,fac:'syndikat',wild:{k:'Reflexspinn',hostile:true},set:'Neon-Markt Zelka',desc:'Neon-Dschungelwelt. Daten-Splitter sind hier Währung, Wahrheit eine Ware.',locs:['Daten-Krypt','Abgestürzter Datenzentrale','Spiegelschicht-Höhle']},
+{id:'orinth',n:'Orinth',seed:909,skyD:'#9ad86a',skyN:'#12200a',fog:'#b8e0a0',gA:'#5a8a3a',gB:'#7aad52',rock:'#6a6a4a',rough:1.0,hS:13,water:5,wet:'Nebel',grav:8.9,res:['sporen','eisenerz'],econ:.9,fac:'freiheit',wild:{k:'Himmelsschwarm',hostile:false},set:'Baumport Ondu',desc:'Urwald auf animierter Tektonik. Die Freiheit fliegen Tarnbasen zwischen den Wipfeln.',locs:['Wipfelpfad','Kryptischer Monolith','Rucksack-Lager 7']},
+{id:'zyrak',n:'Zyrak',seed:1010,skyD:'#d88a4a',skyN:'#1a0e06',fog:'#c07a48',gA:'#8a5a3a',gB:'#a87850',rock:'#6a4230',rough:1.5,hS:22,water:-1,wet:'Staubteufel',grav:10.6,res:['eisenerz','salz'],econ:.75,fac:'syndikat',wild:{k:'Schalentbrecher',hostile:true},set:'Kopfgeld-Hafen Vrakk',desc:'Rotes Ödland und die härteste Kopfgeldbörse der Galaxis. Die Gilde trinkt hier.',locs:['Arena von Vrakk','Gilden-Botschaft','Verrostetes Schlachtschiff']},
+{id:'helion',n:'Helion',seed:1111,skyD:'#f0d08a',skyN:'#241804',fog:'#e8c888',gA:'#d8b060',gB:'#f0d890',rock:'#a88840',rough:.9,hS:11,water:-1,wet:'Sonnenflut',grav:11.8,res:['gaszelle','salz'],econ:1.4,fac:'korporat',wild:{k:'Glasflügler',hostile:false},set:'Konzernspire Aurum',desc:'Goldene Industriewelt des Helion-Konzerns. Alles hat hier einen Preis und eine Quittung.',locs:['Extraktor-Plattform','Stillgelegter Reaktor','Konzerntresor-Ruine']},
+{id:'morvane',n:'Morvane',seed:1212,skyD:'#5a6a8a',skyN:'#080c18',fog:'#4a5878',gA:'#3a4458',gB:'#55617a',rock:'#2a3040',rough:1.2,hS:17,water:3,wet:'Grauregen',grav:9.9,res:['relictech','eisenerz'],econ:1.0,fac:'freiheit',wild:{k:'Nebelwandler',hostile:true},set:'Hafenlos Greyfall',desc:'Düsterer Regen-Welt der Freien Flotten. Wer hier helfen will, braucht Geduld.',locs:['Widerstands-Bunker','Gekentertes Versorgungsschiff','Signal-Turm']},
+{id:'kessara',n:'Kessara',seed:1313,skyD:'#e8a8c8',skyN:'#1c0e1a',fog:'#d8a0c0',gA:'#a86888',gB:'#c888a8',rock:'#805070',rough:.85,hS:10,water:5.5,wet:'Duftregen',grav:8.5,res:['sporen','kristallerz'],econ:1.2,fac:'korporat',wild:{k:'Samenfalter',hostile:false},set:'Duftstadt Ylisara',desc:'Rosige Handelswelt: Parfüm-Sporen sind das teuerste Gut der acht Sektoren.',locs:['Sporen-Garten','Ylisara-Palast','Verschlafener Außenposten']},
+{id:'umbra',n:'Umbra',seed:1414,skyD:'#2a2438',skyN:'#020108',fog:'#1c1830',gA:'#241f30',gB:'#3a3450',rock:'#161225',rough:1.35,hS:19,water:-1,wet:'Finsternis',grav:8.0,res:['datasplitter','relictech'],econ:1.35,fac:'syndikat',wild:{k:'Voidschleicher',hostile:true},set:'Lager Stille',desc:'Fast lichtslose Welt. Syndikat-Verhöre passieren hier, Stehlen ist Beruf.',locs:['Schattenschacht','Kaputtes Leuchtturm-Schiff','Krypta der Namen']},
+{id:'targon',n:'Targon',seed:1515,skyD:'#8ab0d8',skyN:'#0c1424',fog:'#a0b8d0',gA:'#6a7a88',gB:'#8a98a8',rock:'#505a68',rough:1.7,hS:26,water:1.5,wet:'Felsregen',grav:13.0,res:['eisenerz','kristallerz'],econ:.85,fac:'bundes',wild:{k:'Klippenhorn',hostile:false},set:'Festung Karag-Dun',desc:'Hochgebirgsfestwelt des Bundes. Artillerie-Posten über den Wolken.',locs:['Kanonen-Batterie','Hängebrücken-Abgrund','Steinbruch-Kolonne']},
+{id:'auralis',n:'Auralis',seed:1616,skyD:'#c8e8d8',skyN:'#0a1a18',fog:'#b8dfd0',gA:'#7ab8a0',gB:'#9ad8c0',rock:'#68a890',rough:.75,hS:9,water:7,wet:'Kristallglanz',grav:9.0,res:['kristallerz','sporen'],econ:1.45,fac:'korporat',wild:{k:'Prismahirsch',hostile:false},set:'Kristallhof Lumea',desc:'Biolumineszente Kristallsteppen. Konzern-Labore züchten hier Licht.',locs:['Leucht-See','Labor-Annex','Sternenbrunnen']},
+{id:'nexum',n:'Nexum',seed:1717,skyD:'#6a8ac8',skyN:'#081028',fog:'#88a0c8',gA:'#4a5a78',gB:'#5a7090',rock:'#38445c',rough:.6,hS:8,water:-1,wet:'Datasturm',grav:9.6,res:['datasplitter','gaszelle'],econ:1.5,fac:'bundes',wild:{k:'Kabelkraul',hostile:false},set:'Netzstadt Cortexa',desc:'Ganz die Galaxis ist hier ein Kabel: Bund-Knotenpunkt und Hacking-Hochburg.',locs:['Server-Kathedrale','Altes Uplink','Schwarzmarkt-Tunnel']},
+{id:'borean',n:'Borean',seed:1818,skyD:'#b8d0e8',skyN:'#0a1220',fog:'#c8d8e8',gA:'#8a9ab0',gB:'#aab8c8',rock:'#68788c',rough:1.15,hS:15,water:2.5,wet:'Eisnebel',grav:10.2,res:['wasser','eisenerz'],econ:.8,fac:'freiheit',wild:{k:'Borealer Bison',hostile:false},set:'Tundralager Ostara',desc:'Stürmische Tundra. Freie-Flotten-Verbündete züchten hier robuste Frachttiere.',locs:['Vergletscherte Flotte','Jägerhütte','Thermalquelle']},
+{id:'rhydd',n:'Rhydd',seed:1919,skyD:'#d8c89a',skyN:'#161208',fog:'#c0b088',gA:'#a89868',gB:'#c0b088',rock:'#807450',rough:1.05,hS:14,water:3.5,wet:'Waldbrand',grav:9.2,res:['sporen','salz'],econ:.95,fac:'freiheit',wild:{k:'Sturmbock',hostile:true},set:'Sippenhort Rhydda',desc:'Freie Sippenwelt: goldene Steppen, alte Ehre, keine Zentralregierung.',locs:['Steinkreis der Sippen','Alte Werkstatt','Raubzug-Spur']},
+{id:'reach',n:'The Last Reach',seed:2020,skyD:'#3a4a6a',skyN:'#01020a',fog:'#2a3a5a',gA:'#2a3450',gB:'#3e4a6a',rock:'#1a2236',rough:1.5,hS:21,water:2,wet:'Voidschauer',grav:7.9,res:['relictech','artifact'],econ:1.6,fac:'freiheit',wild:{k:'Leerenwurm',hostile:true},set:'Vorposten Ende',desc:'Am Rand der Karte: dunkle Ozeane, Vorläufer-Ruinen und das Ende der Karten.',locs:['Vorläufer-Tor','Geisterschiff-Kolonie','Rand der Karten']}];
+const GAL={/* Galaxie-Layout (Karte 0..1) */}
+const GALPOS=(()=>{const r=mulberry(77);const pts=[];for(let i=0;i<20;i++){const a=i/20*TAU*1.7+.6,rr=.16+.34*(i/19);pts.push({x:clamp(.5+Math.cos(a)*rr,.06,.94),y:clamp(.5+Math.sin(a)*rr*.8,.1,.9)})}return pts})();
+/* ============ QUEST-SYSTEM: 20 Hauptquests (4 Kapitel) + 40 Nebenquests ============ */
+/* objekttypen: talk{npc,planet} kill{kind,n,planet} collect{item,n} visit{loc,planet} deliver{item,n,npc,planet} travel{planet} rep{f,n} */
+const MAINQ=[
+{ch:1,id:'m1',n:'Der Anruf der Gilde',giver:'gilde',planet:9,obj:[{t:'travel',p:9},{t:'talk',npc:'Gildenmeisterin Thessa Vorr',pl:9}],tw:['Fliege nach Zyrak','Sprich mit der Gildenmeisterin im Kopfgeld-Hafen Vrakk'],rew:{cr:200,xp:60},txt:'Ein flackernder Funkspruch: Die Jägergilde sucht Unbekannte für schmutzige Arbeit. Genau dein Einstieg.'},
+{ch:1,id:'m2',n:'Erstes Kopfgeld: "Ratte" Dukk',giver:'gilde',planet:9,obj:[{t:'kill',kind:'Verbrecher',n:3,p:9},{t:'talk',npc:'Gildenmeisterin Thessa Vorr',pl:9}],tw:['Erlege 3 Verbrecher auf Zyrak','Melde Erfolg bei Thessa Vorr'],rew:{cr:350,xp:100,rep:['gilde',10]},txt:'Dukks Bande treibt sich im roten Ödland herum. Drei ihrer Leute reichen als Beweis.'},
+{ch:1,id:'m3',n:'Signal aus dem Eis',giver:'gilde',planet:6,obj:[{t:'travel',p:6},{t:'visit',loc:'Vorläufer-Sonde',p:6},{t:'collect',item:'datasplitter',n:2}],tw:['Reise nach Cryon','Finde die Vorläufer-Sonde','Berge 2 Daten-Splitter'],rew:{cr:400,xp:120},txt:'Cryons Eis sendet ein uraltes Muster. Thessa will wissen, was dort unten liegt.'},
+{ch:1,id:'m4',n:'Der Informationshändler',giver:'gilde',planet:16,obj:[{t:'deliver',item:'datasplitter',n:2,npc:'Dekryptorin Ansel Ruun',pl:16}],tw:['Bringe die Daten-Splitter zu Ansel Ruun auf Nexum'],rew:{cr:300,xp:100,rep:['bundes',5]},txt:'Auf Nexum kann man Daten in Wahrheit übersetzen — wenn man den Preis kennt.'},
+{ch:1,id:'m5',n:'Kapitel I: Der Schattenruf',giver:'gilde',planet:16,obj:[{t:'talk',npc:'Dekryptorin Ansel Ruun',pl:16},{t:'kill',kind:'Pirat',n:4,p:1}],tw:['Sprich mit Ansel Ruun','Triebe 4 Piraten von Nyx-7 zurück'],rew:{cr:500,xp:150,rep:['bundes',5]},txt:'Der Splitter nennt Koordinaten — und einen Namen, den niemand auszusprechen wagt.'},
+{ch:2,id:'m6',n:'Der Bund fragt',giver:'bundes',planet:0,obj:[{t:'talk',npc:'Kommandantin Yara Solun',pl:0},{t:'kill',kind:'Pirat',n:5,p:0}],tw:['Melde dich bei Kommandantin Solun auf Vareth Prime','Säubere das Umland von 5 Piraten'],rew:{cr:600,xp:180,rep:['bundes',10]},txt:'Der Bund hat von dir gehört. Beweise, dass du mehr als ein Kopfgeldjäger bist.'},
+{ch:2,id:'m7',n:'Fracht für die Freiheit',giver:'freiheit',planet:5,obj:[{t:'travel',p:5},{t:'collect',item:'gaszelle',n:4},{t:'deliver',item:'gaszelle',n:4,npc:'Hafenmeisterin Korra Vey',pl:5}],tw:['Fliege nach Thalassa','Sammle 4 Edelgas-Zellen','Liefere sie bei Korra Vey ab'],rew:{cr:550,xp:160,rep:['freiheit',10]},txt:'Die Freien Flotten brauchen Edelgas — legal gekauft ist erlaubt, gefragt wird nicht.'},
+{ch:2,id:'m8',n:'Der Konzern-Deal',giver:'korporat',planet:10,obj:[{t:'talk',npc:'Faktor Aldan Kreel',pl:10},{t:'collect',item:'kristallerz',n:5}],tw:['Verhandle mit Faktor Kreel auf Helion','Beschaffe 5 Kristallerze'],rew:{cr:700,xp:200,rep:['korporat',10]},txt:'Kreel kauft Kristalle, keine Fragen. Seine methods sind billig — moralisch.'},
+{ch:2,id:'m9',n:'Syndikatsblut',giver:'syndikat',planet:1,obj:[{t:'travel',p:1},{t:'kill',kind:'Söldner',n:5,p:1},{t:'talk',npc:'Rotkrallen-Baron Szesh',pl:1}],tw:['Fliege nach Nyx-7','Erlege 5 Söldner','Berichte Baron Szesh'],rew:{cr:800,xp:220,rep:['syndikat',15]},txt:'Szesh zahlt für Chaos, das gegen den Bund gerichtet ist. Willst du das unterschreiben?'},
+{ch:2,id:'m10',n:'Kapitel II: Geteilte Loyalität',giver:'gilde',planet:16,obj:[{t:'talk',npc:'Dekryptorin Ansel Ruun',pl:16},{t:'visit',loc:'Daten-Krypt',p:7}],tw:['Sprich mit Ansel Ruun auf Nexum','Durchsuche das Daten-Krypt auf Vexx'],rew:{cr:650,xp:220},txt:'Ansel entdeckt, dass Syndikat und Konzern denselben Vorläufer-Schlüssel suchen.'},
+{ch:3,id:'m11',n:'Der Schlüssel von Cryon',giver:'bundes',planet:6,obj:[{t:'visit',loc:'Eiskathedrale',p:6},{t:'collect',item:'artifact',n:1}],tw:['Erkunde die Eiskathedrale','Sichere das Vorläufer-Artefakt'],rew:{cr:900,xp:280,rep:['bundes',10]},txt:'Unter dem Eis liegt der erste Schlüssel. Und etwas, das ihn bewacht.'},
+{ch:3,id:'m12',n:'Korsarenjagd',giver:'gilde',planet:4,obj:[{t:'kill',kind:'Pirat',n:6,p:4},{t:'collect',item:'piracy',n:3}],tw:['Stürme die Glutschmiede auf Dravok','Sammle 3 Piratenplunder als Beweis'],rew:{cr:850,xp:260,rep:['gilde',10]},txt:'Die Piratenflotte des Schattens nutzt Dravoks Werften. Zerstöre ihr Bodenteam.'},
+{ch:3,id:'m13',n:'Wasser für Greyfall',giver:'freiheit',planet:11,obj:[{t:'collect',item:'wasser',n:8},{t:'deliver',item:'wasser',n:8,npc:'Anführerin Mira Sond',pl:11}],tw:['Sammle 8 Eiswasser','Bringe es zu Mira Sond auf Morvane'],rew:{cr:700,xp:240,rep:['freiheit',15]},txt:'Greyfall verdurstet langsam. Hilfe hat hier keine Farbe — nur Gewicht.'},
+{ch:3,id:'m14',n:'Der verkaufte Schlüssel',giver:'korporat',planet:12,obj:[{t:'talk',npc:'Händlerin Osa Merriwan',pl:12},{t:'kill',kind:'Verbrecher',n:5,p:12}],tw:['Sprich mit Osa Merriwan auf Kessara','Stelle die Diebe (5 Verbrecher)'],rew:{cr:800,xp:260,rep:['korporat',10]},txt:'Eine Kopie des Schlüssels ist auf dem Duftmarkt aufgetaucht. Oder war es eine Falle?'},
+{ch:3,id:'m15',n:'Kapitel III: Bruch mit Szesh',giver:'syndikat',planet:1,obj:[{t:'talk',npc:'Rotkrallen-Baron Szesh',pl:1},{t:'rep',f:'syndikat',n:-30}],tw:['Sprich mit Baron Szesh','Entscheide: Dem Syndikat dienen oder es brechen'],rew:{cr:1000,xp:300},txt:'Szesh verlangt Beweis der Treue — ein Angriff auf Greyfall. Du musst dich entscheiden.'},
+{ch:4,id:'m16',n:'Bund der drei Wege',giver:'bundes',planet:0,obj:[{t:'talk',npc:'Kommandantin Yara Solun',pl:0},{t:'visit',loc:'Vorläufer-Tor',p:19}],tw:['Berichte Solun','Erkundige das Vorläufer-Tor auf The Last Reach'],rew:{cr:1100,xp:350,rep:['bundes',15]},txt:'Bund, Gilde und Freie Flotten rüsten gemeinsam. Das Tor ist das Ziel.'},
+{ch:4,id:'m17',n:'Konzern-Verrat',giver:'korporat',planet:10,obj:[{t:'kill',kind:'Söldner',n:6,p:10},{t:'talk',npc:'Faktor Aldan Kreel',pl:10}],tw:['Schlage Konzern-Söldner zurück (6)','Stelle Faktor Kreel zur Rede'],rew:{cr:1200,xp:350,rep:['korporat',-10],rep2:['bundes',10]},txt:'Kreel hat mit dem Schatten paktiert. Der Konzern zahlt für Schweigen — du bringst Wahrheit.'},
+{ch:4,id:'m18',n:'Gilden-Kriegsrat',giver:'gilde',planet:9,obj:[{t:'talk',npc:'Gildenmeisterin Thessa Vorr',pl:9},{t:'kill',kind:'Pirat',n:8,p:9}],tw:['Nimm am Kriegsrat teil','Führe den Vorstoß an (8 Piraten)'],rew:{cr:1300,xp:400,rep:['gilde',20]},txt:'Zyrak wird Sammelpunkt. Die größte Jagd deiner Karriere beginnt hier.'},
+{ch:4,id:'m19',n:'Der Schatten stirbt zweimal',giver:'bundes',planet:19,obj:[{t:'travel',p:19},{t:'kill',kind:'Schattenwächter',n:6,p:19},{t:'collect',item:'artifact',n:2}],tw:['Fliege zu The Last Reach','Breche den Widerstand (6 Schattenwächter)','Sichere 2 Artefakte'],rew:{cr:1800,xp:500,rep:['bundes',20]},txt:'Am Rand der Karten versammelt der Schatten seine letzten Mächte um das Tor.'},
+{ch:4,id:'m20',n:'Finale: SURVIVING STAR',giver:'gilde',planet:19,obj:[{t:'visit',loc:'Vorläufer-Tor',p:19},{t:'kill',kind:'Schattenwächter',n:10,p:19},{t:'talk',npc:'Gildenmeisterin Thessa Vorr',pl:9}],tw:['Aktiviere das Vorläufer-Tor','Zerschlage die Wache (10)','Berichte auf Zyrak — deine Legende beginnt'],rew:{cr:5000,xp:800,fame:100},txt:'Das Tor öffnet sich nur für einen, der sich zwischen Ruhm,Credits und Moral entschieden hat. Dein Name geht in die Galaxis ein.'}];
+/* --- 40 Nebenquests: pro Planet 2, aus Vorlagen mit Planeten-Farbe --- */
+const SIDE_TMPL=[
+{tp:'bounty',n:p=>'Kopfgeld: Banditen bei '+p.set,obj:p=>[{t:'kill',kind:'Verbrecher',n:3,p:p.i}],tw:p=>['Erlege 3 Verbrecher auf '+p.n],rew:{cr:250,xp:90},txt:p=>'Die Gilde hat Kopfgeld auf eine Bande ausgesetzt, die Reisende bei '+p.set+' überfällt.'},
+{tp:'herb',n:p=>'Sammelgunst: '+p.res[0],obj:p=>[{t:'collect',item:p.res[0],n:5}],tw:p=>['Beschaffe 5× '+ITEMS[p.res[0]].n+' auf '+p.n],rew:{cr:180,xp:70},txt:p=>'Ein lokaler Händler braucht 5 Einheiten '+ITEMS[p.res[0]].n+'. Fair bezahlt, keine Fragen.'},
+{tp:'explore',n:p=>'Entdeckt: '+p.locs[1],obj:p=>[{t:'visit',loc:p.locs[1],p:p.i},{t:'collect',item:p.res[1],n:3}],tw:p=>['Finde '+p.locs[1]+' auf '+p.n,'Sammle 3× '+ITEMS[p.res[1]].n],rew:{cr:300,xp:110},txt:p=>'Gerüchte über '+p.locs[1]+' locken Abenteurer. Wer zurückkommt, bringt Beweise.'},
+{tp:'hunt',n:p=>'Tierrede: '+p.wild.k,obj:p=>[{t:'kill',kind:p.wild.k,n:4,p:p.i}],tw:p=>['Erlege 4× '+p.wild.k+' auf '+p.n],rew:{cr:220,xp:80},txt:p=>(p.wild.hostile?p.wild.k+'s bedrohen die Siedler bei '+p.set+'.':p.wild.k+'s sind überhandgenommen — die Kolonie bittet um Ausdünnung.')},
+{tp:'deliver',n:p=>'Frachtlauf nach '+p.n,obj:p=>[{t:'collect',item:p.res[0],n:4},{t:'deliver',item:p.res[0],n:4,npc:'Händler Balin Torp',pl:p.i}],tw:p=>['Sammle 4× '+ITEMS[p.res[0]].n,'Liefere bei Balin Torp in '+p.set+' ab'],rew:{cr:280,xp:100},txt:p=>'Balin Torp zahlt nach Gewicht — und nach Vertrauen.'},
+{tp:'rescue',n:p=>'Vermisst bei '+p.locs[2],obj:p=>[{t:'visit',loc:p.locs[2],p:p.i},{t:'kill',kind:p.wild.hostile?p.wild.k:'Pirat',n:2,p:p.i}],tw:p=>['Durchsuche '+p.locs[2]+' auf '+p.n,'Stelle die Angreifer'],rew:{cr:320,xp:120},txt:p=>'Ein Suchtrupp ist bei '+p.locs[2]+' verschwunden. Niemand sonst geht hin.'},
+{tp:'smuggle',n:p=>'Heimliche Fracht: '+p.n,obj:p=>[{t:'collect',item:p.res[1],n:3},{t:'deliver',item:p.res[1],n:3,npc:'Schmugglerin Liss Kova',pl:p.i}],tw:p=>['Beschaffe 3× '+ITEMS[p.res[1]].n,'Übergabe an Liss Kova auf '+p.n],rew:{cr:350,xp:110,rep:['syndikat',5]},txt:p=>'Liss Kova zahlt in bar und Blickkontakt. Der Zoll darf das nicht hören.'},
+{tp:'sabotage',n:p=>'Kettenloser Krieg: '+p.set,obj:p=>[{t:'kill',kind:'Pirat',n:4,p:p.i},{t:'rep',f:p.fac,n:5}],tw:p=>['Triebe Piraten von '+p.n,'Verstärke die Stellung der '+FACTIONS[p.fac].name],rew:p=>({cr:400,xp:140,rep:[p.fac,5]}),txt:p=>'Piraten testen die Verteidigung von '+p.set+'. Wer sie stoppt, macht sich einen Namen.'},
+{tp:'trade',n:p=>'Markt-Experiment: '+p.n,obj:p=>[{t:'collect',item:p.res[0],n:6},{t:'deliver',item:p.res[0],n:6,npc:'Händler Balin Torp',pl:p.i}],tw:p=>['Liefere 6× '+ITEMS[p.res[0]].n+' an Balin Torp'],rew:{cr:300,xp:90},txt:p=>'Balin will den Preis von '+ITEMS[p.res[0]].n+' auf '+p.n+' brechen. Mit deiner Hilfe.'},
+{tp:'invest',n:p=>'Rätsel: '+p.locs[0],obj:p=>[{t:'visit',loc:p.locs[0],p:p.i},{t:'visit',loc:p.locs[2],p:p.i}],tw:p=>['Untersuche '+p.locs[0],'Prüfe auch '+p.locs[2]+' auf '+p.n],rew:{cr:380,xp:130},txt:p=>'Zwei Orte, ein Muster. Irgendwo auf '+p.n+' fehlt ein Beweisstück.'}];
+const SIDEQ=[];PLANETS.forEach((p,i)=>{p.i=i;const t1=SIDE_TMPL[i%SIDE_TMPL.length],t2=SIDE_TMPL[(i+5)%SIDE_TMPL.length];
+ SIDEQ.push({id:'s'+i+'a',main:false,planet:i,giver:p.fac,...tpl(t1,p)},{id:'s'+i+'b',main:false,planet:i,giver:p.fac,...tpl(t2,p)})});
+function tpl(t,p){return{n:t.n(p),obj:t.obj(p),tw:t.tw(p),rew:typeof t.rew==='function'?t.rew(p):{...t.rew},txt:t.txt(p)}}
+/* --- Quest-Engine --- */
+const QM={};MAINQ.forEach(q=>QM[q.id]={...q,main:true,st:'offer',prog:0});
+const QS={};SIDEQ.forEach(q=>{QS[q.id]={...q,st:'offer',prog:0}});
+G0_init();
+function G0_init(){}
+function qs(id){return QM[id]||QS[id]}
+function allQuests(){return[...Object.values(QM),...Object.values(QS)]}
+function questAccept(id){const q=qs(id);if(!q||q.st!=='offer')return;q.st='active';q.prog=0;toast('📜 Quest angenommen: '+q.n);beep(520,.15,'triangle');checkQuests();renderPanels()}
+function questDecline(id){const q=qs(id);if(!q)return;q.st='offer';toast('❌ Quest abgelehnt: '+q.n)}
+function objDone(q,o){switch(o.t){
+ case'talk':return !!G.story['talk_'+o.pl+'_'+o.npc];
+ case'travel':return !!G.visited[o.p];
+ case'visit':return !!G.discovered[o.p+'|'+o.loc];
+ case'kill':return (G.killed[o.p+'|'+o.kind]||0)>=o.n;
+ case'collect':return countHave(o.item)>=o.n;
+ case'deliver':return !!G.story['del_'+o.pl+'_'+o.npc+'_'+o.item+'_'+o.n];
+ case'rep':return !!G.story['repdone_'+q.id]}
+ return false}
+function countHave(id){let c=(G.inv[id]||0);for(const k in G.ship.cargo)c+=G.ship.cargo[k];return c}
+function objLabel(o){switch(o.t){
+ case'talk':return 'Sprich mit '+o.npc+' ('+PLANETS[o.pl].n+')';
+ case'travel':return 'Reise nach '+PLANETS[o.p].n;
+ case'visit':return 'Finde: '+o.loc+' ('+PLANETS[o.p].n+')';
+ case'kill':return 'Erlege '+o.n+'× '+o.kind+' ('+PLANETS[o.p].n+') — '+(G.killed[o.p+'|'+o.kind]||0)+'/'+o.n;
+ case'collect':return 'Sammle '+o.n+'× '+ITEMS[o.item].n+' — '+countHave(o.item)+'/'+o.n;
+ case'deliver':return 'Liefere '+o.n+'× '+ITEMS[o.item].n+' an '+o.npc+' ('+PLANETS[o.pl].n+')';
+ case'rep':return 'Entscheide deine Loyalität ('+FACTIONS[o.f].name+')'}return'?'}
+function checkQuests(){for(const q of allQuests()){if(q.st!=='active')continue;
+ let done=q.obj.filter(o=>objDone(q,o)).length;
+ if(done>q.prog){q.prog=done;toast('📜 '+q.n+': Schritt '+done+'/'+q.obj.length+' erledigt')}
+ if(done>=q.obj.length)questFinish(q)}}
+function questFinish(q){q.st='done';const r=q.rew||{};if(r.cr)addCredits(r.cr);if(r.xp)giveXP(r.xp);if(r.fame)G.fame+=r.fame;
+ if(r.rep)addRep(r.rep[0],r.rep[1]);if(r.rep2)addRep(r.rep2[0],r.rep2[1]);
+ toast('✅ QUEST ABGESCHLOSSEN: '+q.n);beep(784,.4,'triangle');
+ if(q.main&&r.fame)G.story['finale']=true;renderPanels()}
+/* ============ 3D-ENGINE (Canvas2D-Software-Renderer) ============ */
+const cv=$('gl'),cx=cv.getContext('2d');
+let W=innerWidth,H=innerHeight;function fit(){W=cv.width=innerWidth;H=cv.height=innerHeight}fit();addEventListener('resize',fit);
+const cam={x:0,y:8,z:20,yaw:0,pitch:.28,fov:1.1};
+let meshes=[],lights={dir:{x:.5,y:-1,z:.3},amb:.45},fogColor=[10,16,32],fogFar=520,skyCol=['#7fb8e8','#0a1030'],starField=null,particles=[];
+/* Faces: {p:[[x,y,z]x4],col:[r,g,b],em:0..1} */
+function rgb(c){return c}
+function meshBox(x,y,z,w,h,d,col,g){const c=col;const f=[];
+ const v=[[x,y,z],[x+w,y,z],[x+w,y+h,z],[x,y+h,z],[x,y,z+d],[x+w,y,z+d],[x+w,y+h,z+d],[x,y+h,z+d]];
+ f.push({p:[v[0],v[1],v[2],v[3]],c},{p:[v[5],v[4],v[7],v[6]],c},{p:[v[4],v[0],v[3],v[7]],c},{p:[v[1],v[5],v[6],v[2]],c},{p:[v[3],v[2],v[6],v[7]],c},{p:[v[4],v[5],v[1],v[0]],c});
+ return f}
+function meshPrism(x,y,z,r,h,col,n){const f=[];const v0=[x,y,z];const pts=[];
+ for(let i=0;i<n;i++){const a=i/n*TAU;pts.push([x+Math.cos(a)*r,y,z+Math.sin(a)*r])}
+ for(let i=0;i<n;i++){const p1=pts[i],p2=pts[(i+1)%n];const top=[p1,p2].map(q=>[q[0],y+h,q[2]]);
+  f.push({p:[v0,p1,p2],c:shade(col,.8)},{p:[p1,p2,top[1],top[0]],c:col})}
+ return f}
+function shade(c,f){return[clamp(c[0]*f|0,0,255),clamp(c[1]*f|0,0,255),clamp(c[2]*f|0,0,255)]}
+/* Transform & Projektion */
+const sinY=[],cosY=[];let _yaw=0,_pitch=0,_cx=0,_cy=0,_cz=0;
+function camUpdate(){_yaw=cam.yaw;_pitch=cam.pitch;_cx=cam.x;_cy=cam.y;_cz=cam.z}
+function project(px,py,pz,out){/* Welt -> Kamera -> Screen */
+ const dx=px-_cx,dy=py-_cy,dz=pz-_cz;
+ const cy=Math.cos(-_yaw),sy=Math.sin(-_yaw);
+ let x=dx*cy-dz*sy, z=dx*sy+dz*cy;
+ const cp=Math.cos(_pitch),sp=Math.sin(_pitch);
+ let y=dy*cp-z*sp; z=dy*sp+z*cp;
+ if(z<.3)return false;
+ const f=(H*.5)/Math.tan(cam.fov*.5)/z;
+ out[0]=W*.5+x*f;out[1]=H*.5-y*f;out[2]=z;return true}
+const _pa=[0,0,0],_pb=[0,0,0],_pc=[0,0,0],_pd=[0,0,0];
+function faceNormal(p){const ux=p[1][0]-p[0][0],uy=p[1][1]-p[0][1],uz=p[1][2]-p[0][2];
+ const v2=p[p.length>3?3:2];const vx=v2[0]-p[0][0],vy=v2[1]-p[0][1],vz=v2[2]-p[0][2];
+ let nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;const l=Math.hypot(nx,ny,nz)||1;return[nx/l,ny/l,nz/l]}
+function shadeCol(c,em){/* Licht: Richtungslicht + Ambient */
+ if(em>=1)return rgbStr(c[0],c[1],c[2]);
+ const d=lights.dir;let nd=-(faceNormal(_tmp)[0]*d[0]+faceNormal(_tmp)[1]*d[1]+faceNormal(_tmp)[2]*d[2]);nd=Math.abs(nd);
+ const f=lights.amb+(1-lights.amb)*nd;return rgbStr(clamp(c[0]*f|0,0,255),clamp(c[1]*f|0,0,255),clamp(c[2]*f|0,0,255))}
+let _tmp=null;
+const rgbCache=new Map();
+function rgbStr(r,g,b){const k=(r<<16)|(g<<8)|b;let s=rgbCache.get(k);if(!s){s='#'+k.toString(16).padStart(6,'0');rgbCache.set(k,s)}return s}
+function fogMix(col,z){const t=clamp(z/fogFar,0,1)*.85;return[lerp(col[0],fogColor[0],t)|0,lerp(col[1],fogColor[1],t)|0,lerp(col[2],fogColor[2],t)|0]}
+let drawList=[];
+function render3d(){
+ drawList.length=0;camUpdate();
+ /* Himmel */
+ if(G.screen==='space'){cx.fillStyle='#02030a';cx.fillRect(0,0,W,H);drawStars();drawOrbPlanet()}
+ else{const t=dayFactor();const sky=lerpColor(skyCol[0],skyCol[1],1-t);cx.fillStyle=sky;cx.fillRect(0,0,W,H);
+  cx.fillStyle=skyGrad(t);cx.fillRect(0,0,W,H*.9)}
+ /* Objekte sammeln */
+ for(const m of meshes){for(const f of m.faces){
+  const P=f.p;let vis=true,pts=[];let zsum=0;
+  for(let i=0;i<P.length;i++){const v=P[i];const o=i===0?_pa:i===1?_pb:i===2?_pc:_pd;
+   if(!project(v[0],v[1],v[2],o)){vis=false;break}pts.push(o);zsum+=o[2]}
+  if(!vis)continue;const z=zsum/P.length;if(z>fogFar)continue;
+  if(f.em<1){/* Backface-Culling über Bildschirm-Windung */
+   const ax=pts[1][0]-pts[0][0],ay=pts[1][1]-pts[0][1],bx=pts[3][0]-pts[0][0],by=pts[3][1]-pts[0][1];
+   if(ax*by-ay*bx>=0&&m.cull!==false)continue}
+  let col;
+  if(f.em>=1)col=rgbStr(f.c[0],f.c[1],f.c[2]);
+  else{_tmp=f.p;const d=lights.dir;const n=faceNormal(f.p);let nd=-(n[0]*d[0]+n[1]*d[1]+n[2]*d[2]);nd=Math.abs(nd);
+   const lf=lights.amb+(1-lights.amb)*nd;const c=f.c;const cc=fogMix([clamp(c[0]*lf|0,0,255),clamp(c[1]*lf|0,0,255),clamp(c[2]*lf|0,0,255)],z);col=rgbStr(cc[0],cc[1],cc[2])}
+  drawList.push({z,pts,col})}}
+ drawList.sort((a,b)=>b.z-a.z);
+ for(const d of drawList){cx.fillStyle=d.col;cx.beginPath();cx.moveTo(d.pts[0][0],d.pts[0][1]);
+  for(let i=1;i<d.pts.length;i++)cx.lineTo(d.pts[i][0],d.pts[i][1]);cx.closePath();cx.fill()}
+ drawWeather();drawParticles();
+ cx.strokeStyle='#9fd4ff33';cx.strokeRect(.5,.5,W-1,H-1)}
+function skyGrad(t){const g=cx.createLinearGradient(0,0,0,H);const c=lerpColor(skyCol[0],skyCol[1],1-t);
+ g.addColorStop(0,lerpColor('#ffffff',c,.25));g.addColorStop(1,c);return g}
+function dayFactor(){/* 0=Nacht .. 1=Tag */
+ const h=(G.time/60)%24;return clamp(Math.sin((h-6)/24*TAU)*1.6+.5,.06,1)}
+function lerpColor(a,b,t){const pa=parseInt(a.slice(1),16),pb=parseInt(b.slice(1),16);
+ return rgbStr(lerp(pa>>16,pb>>16,t)|0,lerp(pa>>8&255,pb>>8&255,t)|0,lerp(pa&255,pb&255,t)|0)}
+/* Sterne & Planet im Orbit */
+function initStars(){const r=mulberry(42);starField=[];for(let i=0;i<420;i++){const a=r()*TAU,b=Math.acos(r()*2-1);
+ starField.push({x:Math.sin(b)*Math.cos(a),y:Math.cos(b),z:Math.sin(b)*Math.sin(a)+ .4,br:.3+r()*.7})}}
+initStars();
+function drawStars(){cx.fillStyle='#fff';for(const s of starField){const o=[0,0,0];if(!project(s.x*900,s.y*900,s.z*900,o))continue;
+ cx.globalAlpha=s.br;cx.fillRect(o[0],o[1],s.br>0.8?2:1,s.br>0.8?2:1)}cx.globalAlpha=1}
+function drawOrbPlanet(){const p=PLANETS[G.planet];const o=[0,0,0];
+ if(project(0,-300,-600,o)){const R=Math.max(40,9000/o[2]);const g=cx.createRadialGradient(o[0]-R*.3,o[1]-R*.3,R*.1,o[0],o[1],R);
+  g.addColorStop(0,p.skyD);g.addColorStop(1,'#000');cx.fillStyle=g;cx.beginPath();cx.arc(o[0],o[1],R,0,TAU);cx.fill()}}
+/* Wetter-Partikel (2D-Screen-Space) */
+function drawWeather(){const w=G?G.weather:0;if(!w||G.screen!=='play')return;const r=Math.random;
+ cx.fillStyle=w===1?'#a8c8e0aa':w===2?'#ffffffcc':w===3?'#d8b06a99':'#cfd8e866';
+ for(let i=0;i<(w===2?140:w===3?80:100);i++){const x=(i*97+((performance.now()/(w===3?18:8))%W)*(1+(i%5)*.13))%W;
+  const y=(i*211+(performance.now()*(w===2?2.2:w===3?1.4:1.9)))%H;
+  if(w===2)cx.fillRect(x,y,2.5,2.5);else if(w===3)cx.fillRect(x,y,3,1.4);else cx.fillRect(x,y,1.4,w===1?10:7)}}
+function drawParticles(){for(const p of particles){const o=[0,0,0];if(!project(p.x,p.y,p.z,o))continue;
+ cx.fillStyle=p.col;const s=Math.max(1.5,26/o[2]*(p.sz||1));cx.globalAlpha=clamp(p.life,0,1);cx.fillRect(o[0]-s/2,o[1]-s/2,s,s)}cx.globalAlpha=1}
+function updParticles(dt){for(let i=particles.length-1;i>=0;i--){const p=particles[i];p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;p.life-=dt*1.4;if(p.life<=0)particles.splice(i,1)}}
+function spark(x,y,z,col,n,spd){for(let i=0;i<(n||6);i++)particles.push({x,y,z,vx:(Math.random()-.5)*spd,vy:Math.random()*spd*.7,vz:(Math.random()-.5)*spd,col,sz:1.2,life:.8})}
+/* ============ PLANETEN-WELT ============ */
+const TER={size:900,n:52,grid:null,hFn:null};
+function hex(c){return[parseInt(c.slice(1,3),16),parseInt(c.slice(3,5),16),parseInt(c.slice(5,7),16)]}
+function heightAt(x,z){return TER.hFn?TER.hFn(x,z):0}
+function buildPlanet(){const p=PLANETS[G.planet];
+ locCache=[];world.resNodes=[];world.containers=[];world.creatures=[];world.enemies=[];world.npcs=[];
+ /* 3 Orte verteilt (Positionen zuerst – fürs Terrain-Flachziehen) */
+ const rr0=mulberry(p.seed);const locPos=[];
+ for(let li=0;li<3;li++){const a=rr0()*TAU,d=200+rr0()*180;locPos.push([Math.cos(a)*d,Math.sin(a)*d])}
+ locCache=locPos;
+ TER.hFn=makeTerrainFn(p);meshes=[];particles.length=0;
+ skyCol=[p.skyD,p.skyN];fogColor=hex(p.fog);fogFar=p.wet==='Finsternis'?260:520;
+ lights.amb=.32+dayFactor()*.2;lights.dir={x:.45,y:-1,z:.35};
+ G.weather=0;G.weatherTimer=30+Math.random()*60;
+ /* Terrain-Mesh: n x n Quads */
+ const N=TER.n,S=TER.size,faces=[];
+ const colA=hex(p.gA),colB=hex(p.gB),colR=hex(p.rock);
+ const hs=new Float32Array((N+1)*(N+1));
+ for(let i=0;i<=N;i++)for(let j=0;j<=N;j++)hs[i*(N+1)+j]=TER.hFn(-S/2+j*S/N,-S/2+i*S/N);
+ const waterL=p.water;
+ for(let i=0;i<N;i++)for(let j=0;j<N;j++){
+  const x0=-S/2+j*S/N,z0=-S/2+i*S/N,x1=x0+S/N,z1=z0+S/N;
+  const h00=hs[i*(N+1)+j],h10=hs[i*(N+1)+j+1],h01=hs[(i+1)*(N+1)+j],h11=hs[(i+1)*(N+1)+j+1];
+  const hAvg=(h00+h10+h01+h11)/4;let c;
+  if(hAvg<waterL)c=[40,90,160];
+  else if(hAvg<waterL+2.5)c=mixC(colA,colB,.2);
+  else{const t=clamp((hAvg-waterL)/p.hS,0,1);c=t<.7?mixC(colA,colB,t/.7):mixC(colB,colR,(t-.7)/.3)}
+  faces.push({p:[[x0,h00,z0],[x1,h10,z0],[x1,h11,z1],[x0,h01,z1]],c})}
+ meshes.push({faces});
+ /* Siedlung am Zentrum (flach gerendert) */
+ buildSettlement(p);
+ /* Orte bauen */
+ const rr=mulberry(p.seed);
+ for(let li=0;li<3;li++){const [lx,lz]=locPos[li];
+  buildLocation(p,li,lx,lz,rr)}
+ /* Ressourcen-Nodes */
+ for(let i=0;i<26;i++){const a=rr()*TAU,d=40+rr()*380;const rx=Math.cos(a)*d,rz=Math.sin(a)*d;
+  if(dist2(rx,rz,0,0)<34)continue;
+  const res=p.res[i%p.res.length];
+  meshes.push({faces:meshPrism(rx,heightAt(rx,rz)-.5,rz,1.6,2.4+rr()*2.2,hex('#9ad8ff'),5),cull:false});
+  world.resNodes.push({x:rx,z:rz,item:res,cool:0})}
+ /* Wildlife */
+ world.creatures=[];const wildN=p.wild.hostile?7:5;
+ for(let i=0;i<wildN;i++){const a=rr()*TAU,d=70+rr()*300;
+  world.creatures.push({x:Math.cos(a)*d,z:Math.sin(a)*d,kind:p.wild.k,hostile:p.wild.hostile,hp:p.wild.hostile?45:20,yaw:rr()*TAU,t:rr()*10,y0:0})}
+ /* Feinde (Piraten/Banditen) spawnen dynamisch */
+ world.enemies=[];world.npcs=[];buildNPCs(p);
+ world.ship=null;
+ staticMeshes=meshes;
+ G.pos={x:0,z:110,yaw:0};
+ $('loc').textContent='🪐 '+p.n+' — '+p.set;}
+function mixC(a,b,t){return[lerp(a[0],b[0],t)|0,lerp(a[1],b[1],t)|0,lerp(a[2],b[2],t)|0]}
+function makeTerrainFn(p){const noise=makeNoise(p.seed);
+ return(x,z)=>{const base=noise(x*.004+10,z*.004+10,4)*p.hS;
+  const ridge=Math.abs(noise(x*.002+3,z*.002+7,3)*2-1)*p.hS*p.rough*.5;
+  /* Siedlung/Start flach */
+  const d=dist2(x,z,0,0);const flat=clamp((d-70)/60,0,1);const flatH=5.4;
+  let h=lerp(flatH,base*.7+ridge*.3,flat);
+  /* Orte leicht abflachen */
+  for(let li=0;li<3;li++){const lp=locCache[li];if(!lp)continue;const dd=dist2(x,z,lp[0],lp[1]);const f2=clamp((dd-26)/30,0,1);h=lerp(flatH+1,h,f2)}
+  return h}}
+let locCache=[];
+const world={resNodes:[],creatures:[],enemies:[],npcs:[],shipMesh:null,orbit:false};
+function buildSettlement(p){
+ const rr=mulberry(p.seed+5);const facCol=hex(FACTIONS[p.fac].col);
+ /* zentrale Landeplattform */
+ meshes.push({faces:meshBox(-22,5.6,-22,44,.8,44,hex('#5a6a7a'),0)});
+ meshes.push({faces:meshBox(-24,5.6,-24,48,.35,48,hex('#3a4a5a'),0)});
+ /* Landebaken-Emissive */
+ meshes.push({faces:meshBox(-8,6.42,-8,16,.06,16,[120,220,255],1),cull:false});
+ /* Gebäude: Handelsposten, Gildenbüro, Klinik, Wohnringe, Lande-Turm */
+ const B=[[-40,5.6,-70,26,14,18,hex('#7a8290'),'Händler Balin Torp'],
+  [20,5.6,-80,22,10,16,hex('#8a8a70'),null],
+  [-70,5.6,-30,18,12,20,hex('#70809a'),null],
+  [55,5.6,-40,20,16,16,hex('#8a7a6a'),null],
+  [30,5.6,40,16,8,14,hex('#6a7a8a'),null],
+  [-50,5.6,45,16,8,12,hex('#6a7a8a'),null]];
+ for(const b of B){meshes.push({faces:meshBox(b[0],b[1],b[2],b[3],b[4],b[5],b[6],0)});
+  meshes.push({faces:meshBox(b[0]+2,b[1]+b[4],b[2]+2,b[3]-4,1.6,b[5]-4,shade(b[6],.7),0)});
+  /* Fenster leuchten nachts */
+  if(dayFactor()<.4)meshes.push({faces:meshBox(b[0]+4,b[1]+3,b[2]+b[5]-.2,4,2.4,.2,[255,220,130],1),cull:false})}
+ /* Faction-Banner */
+ meshes.push({faces:meshPrism(0,5.6,0,.8,16,facCol,6),cull:false});
+ /* Schiff: hängt an der Plattform bis zum Abflug */
+ world.shipMesh={faces:[...meshBox(-10,6.5,-16,8,3,10,hex('#b0b8c8'),0),...meshBox(-8,9.5,-13,4,2,4,hex('#8ad8ff'),0),
+  ...meshBox(-9,6.5,-7,6,.8,2,[255,120,80],1)]};
+ meshes.push(world.shipMesh)}
+function buildLocation(p,li,lx,lz,rr){const lzH=heightAt(lx,lz);locCache[li]=[lx,lz];
+ const c=li===0?hex('#8a8a9a'):li===1?hex('#7a6a5a'):hex('#6a7a8a');
+ /* Ruinen-Gebäude */
+ meshes.push({faces:meshBox(lx-9,lzH,lz-7,18,7+rr()*6,14,c,0)});
+ meshes.push({faces:meshBox(lx+8,lzH,lz+6,10,4,10,shade(c,.8),0)});
+ meshes.push({faces:meshPrism(lx-12,lzH,lz+8,2.5,9+rr()*4,shade(c,.6),6),cull:false});
+ /* Loot-Behälter + Interaktion */
+ world.containers=world.containers||[];
+ world.containers.push({x:lx,z:lz,loc:p.locs[li],planet:G.planet,looted:false});
+ /* Fund-Marker (Emissive-Säule, tagsüber dezent) */
+ meshes.push({faces:meshBox(lx-.3,lzH+3,lz-.3,.6,2.2,.6,[120,255,180],.6),cull:false})}
+function buildNPCs(p){const rr=mulberry(p.seed+9);
+ const roles=['Händler','Mechaniker','Bürger','Wächter','Pilotin','Wissenschaftler','Bauern','Hafendarbeiter'];
+ const vn=['Ari','Bek','Cira','Dorn','Elu','Fenn','Gira','Hask','Ima','Jorn','Kael','Lumi','Miro','Neya','Orin','Pela','Quin','Rosh','Sila','Tarn','Ulla','Vorn','Wren','Xara','Yorren','Zeph'];
+ const nn=['Vance','Torim','Ashwell','Krovane','Sel Marcen','Duvall','Ostrand','Bellis','Karven','Sodari','Mullen','Farek'];
+ /* Quest-GGUs (besondere NPCs) */
+ const special={9:['Gildenmeisterin Thessa Vorr'],16:['Dekryptorin Ansel Ruun'],0:['Kommandantin Yara Solun'],5:['Hafenmeisterin Korra Vey'],10:['Faktor Aldan Kreel'],1:['Rotkrallen-Baron Szesh'],12:['Händlerin Osa Merriwan'],11:['Anführerin Mira Sond']};
+ const specials=special[G.planet]||[];
+ const base=['Händler Balin Torp','Schmugglerin Liss Kova'];
+ const all=[...specials,...base];
+ for(let i=0;i<6;i++){const nm=vn[(rr()*vn.length)|0]+' '+nn[(rr()*nn.length)|0];all.push(nm)}
+ for(const nm of all){
+  const isSpecial=specials.includes(nm);
+  const isVendor=nm.startsWith('Händler');
+  const isSmug=nm.startsWith('Schmugglerin');
+  const role=isSpecial?'Questgeber':isVendor?'Händler':isSmug?'Schmugglerin':roles[(rr()*roles.length)|0];
+  const a=rr()*TAU,d=14+rr()*26;
+  const n={name:nm,role,x:Math.cos(a)*d,z:Math.sin(a)*d,yaw:rr()*TAU,home:{x:Math.cos(a)*d,z:Math.sin(a)*d},
+   work:{x:Math.cos(a+2.5)*d*.6,z:Math.sin(a+2.5)*d*.6},special:isSpecial,vendor:isVendor,smug:isSmug,
+   col:hex(['#c88a5a','#8aa8c8','#a8c88a','#c8a8d8','#d8c88a'][(rr()*5)|0]),t:rr()*10,dialogSeed:(rr()*1e6)|0};
+  world.npcs.push(n)}}
+/* ============ SPIELER / KAMPF / NPC / DIALOG / HANDEL / CRAFTING ============ */
+const keys={};let mouseLocked=false,fireCd=0,stimT=0;
+function playerDef(){const w=ITEMS[G.equip.waffe]||{},r=ITEMS[G.equip.ruestung]||{};
+ return{dmg:(w.dmg||10)*(1+.08*G.skills.combat)*(stimT>0?1.5:1),def:r.def||0,scan:(G.equip.helm&&ITEMS[G.equip.helm].scan)||0}}
+addEventListener('keydown',e=>{if(!G)return;keys[e.code]=true;
+ if(e.code==='KeyQ'&&!uiOpen())togglePanel('questsP',renderQuests);
+ if(e.code==='KeyI'&&!uiOpen())togglePanel('invP',renderInv);
+ if(e.code==='KeyC'&&!uiOpen())togglePanel('craftP',renderCraft);
+ if(e.code==='KeyN'&&!uiOpen())togglePanel('shipP',renderShip);
+ if(e.code==='KeyM'){if(G.screen==='space'||G.screen==='map')toggleGalaxy();else if(G.screen==='play')toast('🗺️ Die Galaxiekarte gibt es nur im All (N → Abheben)')}
+ if(e.code==='KeyF')toggleMusic();
+ if(e.code==='KeyH'){if((G.inv.medkit||0)>0&&G.hp<G.hpMax){remItem('medkit',1);G.hp=clamp(G.hp+60,0,G.hpMax);beep(520,.2);toast('💉 +60 LP')}else toast('❌ Kein Med-Kit oder volle LP')}
+ if(e.code==='KeyJ'){if((G.inv.schildcell||0)>0&&G.shield<G.shieldMax){remItem('schildcell',1);G.shield=G.shieldMax;beep(700,.2);toast('🔋 Schilde voll')}else toast('❌ Keine Schildzelle')}
+ if(e.code==='KeyE')tryInteract();
+ if(e.code==='Escape'){closePanels();if(mouseLocked)document.exitPointerLock()}
+ if(['Space','KeyW','KeyA','KeyS','KeyD'].includes(e.code))e.preventDefault()});
+addEventListener('keyup',e=>{keys[e.code]=false});
+cv.addEventListener('click',()=>{if(G&&(G.screen==='play'||G.screen==='space')&&!uiOpen()&&!mouseLocked){cv.requestPointerLock()}});
+addEventListener('mousemove',e=>{if(!mouseLocked||!G)return;
+ const s=(G.screen==='space')?.0026:.0022;
+ G.pos.yaw-=e.movementX*s;cam.pitch=clamp(cam.pitch-(G.screen==='space'?0:e.movementY*s),-.9,1.1)});
+addEventListener('mousedown',e=>{if(mouseLocked&&G&&e.button===0)startFire()});
+addEventListener('mouseup',e=>{if(e.button===0)firing=false});
+let firing=false;function startFire(){firing=true}
+/* Projektile (Boden & Weltall) */
+let shots=[];
+function spawnShot(x,y,z,yaw,pitch,dmg,hostile){const sp=hostile?95:160;
+ shots.push({x,y,z,vx:Math.sin(yaw)*Math.cos(pitch||0)*sp,vy:Math.sin(pitch||0)*sp*(hostile?-1:-1)+ (hostile?0:.0),vz:Math.cos(yaw)*Math.cos(pitch||0)*sp,dmg,hostile,life:1.6});
+ laserSfx()}
+function upShots(dt){for(let i=shots.length-1;i>=0;i--){const s=shots[i];s.x+=s.vx*dt;s.y+=s.vy*dt;s.z+=s.vz*dt;s.life-=dt;
+ if(s.life<=0){shots.splice(i,1);continue}
+ if(G.screen==='play'){
+  if(s.y<heightAt(s.x,s.z)){spark(s.x,heightAt(s.x,s.z)+.3,s.z,'#ffd98a',4,7);shots.splice(i,1);continue}
+  if(!s.hostile){hitTestGround(s,i)}else{const dx=s.x-G.pos.x,dz=s.z-G.pos.z;if(Math.hypot(dx,dz)<1.6&&Math.abs(s.y-cam.y+2)<3){damagePlayer(s.dmg);shots.splice(i,1)}}}
+ else if(G.screen==='space'){
+  if(!s.hostile){for(const e of spaceEnemies){if(Math.hypot(s.x-e.x,s.y-e.y,s.z-e.z)<14){e.hp-=s.dmg;hitSfx();spark(s.x,s.y,s.z,'#ff9a5a',8,14);shots.splice(i,1);if(e.hp<=0)killSpaceEnemy(e);break}}}
+  else{if(Math.hypot(s.x-shipObj.x,s.y-shipObj.y,s.z-shipObj.z)<10){shipHull-=s.dmg*.5;hitSfx();spark(s.x,s.y,s.z,'#ff5a5a',6,10);shots.splice(i,1);if(shipHull<=0)spaceDeath()}}}}}
+function hitTestGround(s,i){for(const e of[...world.enemies,...world.creatures.filter(c=>c.hostile)]){
+ const ey=e.hp!==undefined?(e.y0||heightAt(e.x,e.z))+2:0;
+ if(Math.hypot(s.x-e.x,s.z-e.z)<2.2&&s.y<ey+4){e.hp-=s.dmg;hitSfx();spark(s.x,s.y,s.z,'#ff9a5a',6,9);shots.splice(i,1);
+  if(e.hp<=0)killEntity(e);return}}}
+function killEntity(e){spark(e.x,(e.y0||heightAt(e.x,e.z))+1.5,e.z,'#ff9a5a',14,12);beep(220,.25,'sawtooth');
+ const idxC=world.creatures.indexOf(e);if(idxC>=0)world.creatures.splice(idxC,1);
+ const idxE=world.enemies.indexOf(e);if(idxE>=0)world.enemies.splice(idxE,1);
+ const key=G.planet+'|'+e.kind;G.killed[key]=(G.killed[key]||0)+1;
+ giveXP(e.hostile?28:14);if(e.hostile&&Math.random()<.4){const p=PLANETS[G.planet];const drop=Math.random()<.3?'piracy':p.res[(Math.random()*p.res.length)|0];addItem(drop,1)}
+ if(e.kind==='Pirat'&&G.rep.bundes>-10)G.fame+=1;
+ checkQuests()}
+function spawnEnemies(){const p=PLANETS[G.planet];if(world.enemies.length>=4||Math.random()>.006)return;
+ const kinds=G.planet===9||G.planet===12?['Verbrecher']:['Pirat','Verbrecher','Söldner'];
+ const kind=kinds[(Math.random()*kinds.length)|0];const a=Math.random()*TAU,d=120+Math.random()*180;
+ const x=G.pos.x+Math.cos(a)*d,z=G.pos.z+Math.sin(a)*d;
+ world.enemies.push({x,z,kind,hostile:true,hp:34+G.level*3,yaw:0,t:0,y0:0,sx:x,sz:z})}
+function damagePlayer(d){const dmg=Math.max(1,d-playerDef().def*.5);
+ if(G.shield>0){const s=Math.min(G.shield,dmg);G.shield-=s;dmg-=s}
+ G.hp-=dmg;hitSfx();spark(G.pos.x,cam.y,G.pos.z,'#ff5a5a',5,6);
+ if(G.hp<=0){G.hp=0;playerDeath()}}
+function playerDeath(){G.screen='dead';document.exitPointerLock();$('death').style.display='flex';
+ $('deathTxt').textContent='Der Bodenteam hat dich erledigt. Deine Ausrüstung bleibt — aber du verlierst 10% Credits.';
+ $('btnRespawn').onclick=()=>{G.credits=Math.round(G.credits*.9);loadSave('autosave',true)}}
+/* Interaktion E */
+function nearestInteract(){let best=null,bd=4.2;
+ for(const n of world.npcs){const d=dist2(G.pos.x,G.pos.z,n.x,n.z);if(d<bd){bd=d;best={type:'npc',o:n,label:'💬 '+n.name+' ('+n.role+')'}}}
+ for(const c of world.creatures){if(c.hostile)continue;const d=dist2(G.pos.x,G.pos.z,c.x,c.z);if(d<3.4&&d<bd){bd=d;best={type:'pet',o:c,label:'🐾 '+c.kind+' streicheln'}}}
+ for(const r of world.resNodes){if(r.cool>0)continue;const d=dist2(G.pos.x,G.pos.z,r.x,r.z);if(d<3.4&&d<bd){bd=d;best={type:'res',o:r,label:'⛏️ '+ITEMS[r.item].n+' abbauen'}}}
+ for(const c of(world.containers||[])){const d=dist2(G.pos.x,G.pos.z,c.x,c.z);if(d<4.5&&d<bd){bd=d;best={type:'box',o:c,label:(c.looted?'📦 (geleert)':'📦 '+c.loc+' durchsuchen')}}}
+ for(const q of qOffersHere()){if(q.markerDist<bd){bd=q.markerDist;best={type:'q',o:q,label:'📜 '+q.q.n+' (Annahme)'}}}
+ if(world.shipMesh&&!G.flags.inFlight){const d=dist2(G.pos.x,G.pos.z,0,-11);if(d<9&&d<bd){bd=d;best={type:'ship',label:'🚀 Abheben (Schiff betreten)'}}}
+ return best}
+function qOffersHere(){const out=[];for(const q of allQuests()){if(q.st!=='offer')continue;
+ const mainOk=!q.main||mainAvailable(q);
+ const here=q.main?q.planet===G.planet:q.planet===G.planet;
+ if(mainOk&&here){const giver=findNPC(q.giverNPC)||null;out.push({q,markerDist:giver?dist2(G.pos.x,G.pos.z,giver.x,giver.z):99})}}
+ return out}
+function mainAvailable(q){/* Hauptquests der Reihe nach freischalten */
+ const idx=MAINQ.findIndex(m=>m.id===q.id);if(idx<=0)return true;
+ for(let i=0;i<idx;i++)if(QM[MAINQ[i].id].st!=='done')return false;return true}
+function findNPC(nm){for(const n of world.npcs)if(n.name===nm)return n;return null}
+function tryInteract(){if(uiOpen())return;const it=nearestInteract();if(!it)return;
+ if(it.type==='npc')openDialog(it.o);
+ else if(it.type==='res'){it.o.cool=45;const p=PLANETS[G.planet];addItem(it.o.item,1);giveXP(6);
+  G.discovered[G.planet+'|'+p.locs[0]]=G.discovered[G.planet+'|'+p.locs[0]];checkQuests()}
+ else if(it.type==='box'){const c=it.o;if(c.looted){toast('📦 Hier ist nichts mehr.');return}
+  c.looted=true;const p=PLANETS[G.planet];const loot=Math.random();
+  if(loot<.3)addItem('relictech',1);else if(loot<.6)addItem(p.res[0],2);else if(loot<.8)addItem('datasplitter',1);
+  else addItem('medkit',1);addCredits(20+((Math.random()*60)|0));giveXP(10);
+  G.discovered[G.planet+'|'+c.loc]=true;toast('📍 Ort entdeckt: '+c.loc);giveXP(15);checkQuests()}
+ else if(it.type==='pet'){toast('🐾 Das '+it.o.kind+' schnurrt friedlich.');beep(600,.15)}
+ else if(it.type==='ship')takeOff()}
+/* --- Dialog-System --- */
+let dlgNpc=null;
+function openDialog(n){dlgNpc=n;G.screen='dialog';document.exitPointerLock();$('dlg').style.display='block';
+ const opts=[];
+ /* aktive Quest-Fortschritte (deliver/talk) prüfen */
+ handleQuestTalk(n);
+ renderDialogOptions(n)}
+function handleQuestTalk(n){
+ for(const q of allQuests()){if(q.st!=='active')continue;
+  for(const o of q.obj){
+   if(o.t==='talk'&&o.pl===G.planet&&o.npc===n.name){G.story['talk_'+o.pl+'_'+o.npc]=true;toast('📜 Ziel erfüllt: '+q.n);checkQuests()}
+   if(o.t==='deliver'&&o.pl===G.planet&&o.npc===n.name&&countHave(o.item)>=o.n){
+    /* aus Frachtraum oder Inventar entnehmen */
+    let need=o.n,take= Math.min(G.inv[o.item]||0,need);if(take>0){remItem(o.item,take);need-=take}
+    if(need>0){G.ship.cargo[o.item]=(G.ship.cargo[o.item]||0)-need;if(G.ship.cargo[o.item]<=0)delete G.ship.cargo[o.item]}
+    G.story['del_'+o.pl+'_'+o.npc+'_'+o.item+'_'+o.n]=true;toast('📦 Lieferung übergeben: '+q.n);checkQuests()}}}}
+function renderDialogOptions(n){
+ const who=$('dlgWho'),txt=$('dlgTxt'),opt=$('dlgOpts');opt.innerHTML='';
+ who.textContent=n.name+' · '+n.role+' · '+FACTIONS[PLANETS[G.planet].fac].name;
+ /* Quest-Angebote dieses Planeten */
+ const offers=qOffersHere().filter(x=>(x.q.giverNPC===n.name)||(!x.q.giverNPC&&(n.special||n.vendor||n.smug)));
+ let lines=[];
+ if(offers.length){for(const of_ of offers){const q=of_.q;lines.push({t:'📜 „'+q.txt+'“ — [Annehmen: '+q.n+']',f:()=>questAccept(q.id)},{t:'❌ „Das ist nichts für mich." (Ablehnen)',f:()=>{questDecline(q.id);toast('Ablehnung notiert. Ruf kann leiden.');if(Math.random()<.5)addRep(q.giver,-3)}})}}
+ if(n.vendor)lines.push({t:'🛒 Handel eröffnen',f:()=>{closeDialog();openShop(n)}});
+ if(n.smug)lines.push({t:'🕶️ Schwarzmarkt fragen',f:()=>{closeDialog();openShop(n,true)}});
+ /* Alltagsdialog mit Reputations-Farbe */
+ const seed=n.dialogSeed;const small=[[ 'Wie läuft das Geschäft hier?','Solide Tage, schlechte Nächte. '+PLANETS[G.planet].wet+' hilft keinem.'],
+  ['Was hältst du von der '+FACTIONS[PLANETS[G.planet].fac].name+'?',repLabel(G.rep[PLANETS[G.planet].fac])==='Geächtet'?'Ich sage nichts. Aber man kennt deinen Namen — im falschen Sinn.':'Ordnung ist gut. Zu viel Ordnung langweilig.'],
+  ['Kennst du Arbeit für einen Jäger?','Die Gilde zahlt bestens. Frag am Marktplatz — oder du wartest auf Kopfgeld-Meldungen.'],
+  ['Erzähl mir von diesem Planeten.',PLANETS[G.planet].desc]];
+ lines.push(...small.map(s=>({t:s[0],f:()=>{txt.textContent=s[1];renderDialogOptions(n)}})));
+ /* Bestechung / Einschüchtern */
+ lines.push({t:'💰 „Ein paar Credits für bessere Auskünfte?" (50 Cr bestechen)',f:()=>{
+  if(G.credits>=50){addCredits(-50);const info=activeHint();txt.textContent=info||'„Hm. Schau bei den Wracks außerhalb — da verschwinden Leute."';}else txt.textContent='„Ohne Credits kein Klartext."'}});
+ lines.push({t:'😤 Einschüchtern (Gilden-Ruf)',f:()=>{
+  if(G.rep.gilde>=10){txt.textContent='„Ok, ok! '+activeHint()+'"';addRep(PLANETS[G.planet].fac,-2)}else txt.textContent='„Von welcher Gilde reden wir? Geh."'}});
+ lines.push({t:'👋 Auf Wiedersehen',f:closeDialog});
+ for(const l of lines){const b=document.createElement('button');b.textContent=l.t;b.onclick=l.f;opt.appendChild(b)}
+ txt.textContent=txt.dataset.keep||('„Sei gegrüßt, Fremder'+(G.fame>30?' — dein Name flüstert man hier schon':'')+'. Was willst du?"');
+ if(offers.length)txt.dataset.keep='';
+}
+function activeHint(){for(const q of allQuests()){if(q.st!=='active')continue;
+ const o=q.obj[q.prog]||q.obj[0];return 'du suchst: '+objLabel(o)+' — Quelle: '+q.n}return null}
+function closeDialog(){$('dlg').style.display='none';dlgNpc=null;if(G.screen==='dialog')G.screen='play'}
+/* --- Handel --- */
+let shopNpc=null,shopBlack=false;
+function priceOf(id,planet){const it=ITEMS[id];const p=PLANETS[planet];
+ let base=it.base||it.price||20;let mult=p.econ;
+ /* Angebot/Nachfrage: eigene Ressourcen billig, fremde teuer */
+ if(it.type==='ware')mult*= p.res.includes(id)?.55:1.35;
+ const tr=1-.04*G.skills.trade+(G.inv.trinket?-.1:0);
+ return Math.max(2,Math.round(base*mult*(it.type==='ware'?tr:1)))}
+function openShop(n,black){shopNpc=n;shopBlack=!!black;G.screen='shop';renderShop()}
+function renderShop(){const p=PLANETS[G.planet];const el=$('shopP');el.style.display='block';
+ let h='<h2>'+(shopBlack?'🕶️ Schwarzmarkt':'🛒 Handelsposten')+' — '+p.set+'</h2>';
+ h+='<h3> kaufen </h3><div class="grid">';
+ for(const id in ITEMS){const it=ITEMS[id];
+  if(shopBlack?!['ware','verbrauch'].includes(it.type):!['waffe','ruestung','helm','verbrauch','werkzeug','talisman'].includes(it.type))continue;
+  if(shopBlack&&it.type==='ware'&&!['relictech','artifact','datasplitter'].includes(id))continue;
+  const pr=Math.round(priceOf(id,G.planet)*(shopBlack?1.15:1));
+  h+='<div class="card"><h4>'+it.ic+' '+it.n+' <span style="color:#ffd98a">'+pr+' Cr</span></h4><p>'+it.desc+'</p>'+
+   '<button class="btn" onclick="buyItem(\''+id+'\','+pr+')">Kaufen</button></div>'}
+ h+='</div><h3> verkaufen (Frachtraum & Inventar) </h3><div class="grid">';
+ const all={...G.inv,...G.ship.cargo};
+ for(const id in all){if(!ITEMS[id]||ITEMS[id].type==='waffe'||ITEMS[id].type==='ruestung'&&!false)continue;
+  const n=G.inv[id]||0,nn=G.ship.cargo[id]||0;const pr=Math.max(1,Math.round(priceOf(id,G.planet)*.6));
+  h+='<div class="card"><h4>'+ITEMS[id].ic+' '+ITEMS[id].n+' ×'+(n+nn)+'</h4><p>Preis: '+pr+' Cr/Stück</p>'+
+   '<button class="btn" onclick="sellItem(\''+id+'\','+pr+')">Verkaufen 1</button></div>'}
+ h+='</div><button class="btn" onclick="closeShop()">Fertig</button>';
+ el.innerHTML=h}
+function buyItem(id,pr){if(G.credits<pr){toast('❌ Zu teuer. ('+pr+' Cr)');return}
+ if(ITEMS[id].type==='waffe'||ITEMS[id].type==='ruestung'||ITEMS[id].type==='helm'||ITEMS[id].type==='talisman'){addCredits(-pr);addItem(id,1);renderShop();return}
+ if(cargoUsed()>=shipStat().cargo){toast('❌ Frachtraum voll ('+cargoUsed()+'/'+shipStat().cargo+')');return}
+ addCredits(-pr);G.ship.cargo[id]=(G.ship.cargo[id]||0)+1;beep(600,.1);renderShop()}
+function sellItem(id,pr){let got=0;
+ if((G.inv[id]||0)>0){remItem(id,1);got=pr}else if((G.ship.cargo[id]||0)>0){G.ship.cargo[id]--;if(G.ship.cargo[id]<=0)delete G.ship.cargo[id];got=pr}
+ if(got){const bonus=1+.02*G.skills.trade+(G.inv.trinket?.1:0);addCredits(Math.round(got*bonus));beep(760,.08);renderShop()}else toast('❌ Nichts zu verkaufen')}
+function closeShop(){$('shopP').style.display='none';G.screen='play'}
+/* --- Crafting --- */
+const RECIPES=[
+ {out:'medkit',n:1,req:{wasser:2,sporen:1},desc:'Med-Kit aus Eiswasser + Bio-Sporen'},
+ {out:'schildcell',n:1,req:{gaszelle:2,eisenerz:1},desc:'Schildzelle aus Edelgas + Eisen'},
+ {out:'stim',n:1,req:{sporen:2,salz:1},desc:'Kampfstimulanz aus Sporen + Salz'},
+ {out:'lockpick',n:1,req:{eisenerz:2,datasplitter:1},desc:'Hacking-Kit aus Eisen + Daten-Splitter'},
+ {out:'trinket',n:1,req:{kristallerz:2,artifact:1},desc:'Glückstalisman aus Kristall + Artefakt'},
+ {out:'blaster2',n:1,req:{eisenerz:4,gaszelle:2},desc:'Puls-Karabiner selbst bauen'},
+ {out:'ruest2',n:1,req:{eisenerz:6,kristallerz:2},desc:'Komposit-Plattenpanzer schmieden'}];
+function craft(r){for(const k in r.req)if((G.inv[k]||0)<r.req[k]){toast('❌ Fehlt: '+ITEMS[k].n+' ×'+r.req[k]);return}
+ for(const k in r.req)remItem(k,r.req[k]);addItem(r.out,r.n);giveXP(20);beep(880,.2);renderCraft()}
+function renderCraft(){const el=$('craftP');el.style.display='block';let h='<h2>🔧 Crafting & Werkbank</h2><p style="font-size:13px;color:#7fa3cc">Material kommt aus deinem Inventar. Ressourcen abbauen (E an Kristall-Nodes) oder handeln.</p>';
+ for(const r of RECIPES){const ok=Object.entries(r.req).every(([k,v])=>(G.inv[k]||0)>=v);
+  h+='<div class="card"><h4>'+(ITEMS[r.out].ic)+' '+ITEMS[r.out].n+' ×'+r.n+'</h4><p>'+r.desc+'</p><p>'+
+   Object.entries(r.req).map(([k,v])=>(G.inv[k]||0)+'/'+v+' '+ITEMS[k].n).join(' · ')+'</p>'+
+   '<button class="btn '+(ok?'ok':'')+'" '+(ok?'':'disabled')+' onclick="craft(RECIPES['+RECIPES.indexOf(r)+'])">Herstellen</button></div>'}
+ h+='<button class="btn" onclick="togglePanel(\'craftP\',renderCraft)">Schließen</button>';el.innerHTML=h}
+/* ============ RAUMFLUG / GALAXIEKARTE / WELTRAUMKAMPF ============ */
+let spaceEnemies=[],shipObj={x:0,y:0,z:0},shipYaw=0,shipPitch=0,shipVel=0,shipHull=100,pirateTimer=20;
+function takeOff(){G.screen='space';document.exitPointerLock();G.flags.inFlight=true;
+ shipObj={x:0,y:heightAt(G.pos.x,G.pos.z)+40,z:0};shipYaw=G.pos.yaw;shipPitch=.5;shipVel=20;shipHull=shipStat().hp;
+ spaceEnemies=[];pirateTimer=25+Math.random()*30;
+ world.shipMesh=null;meshes=meshes.filter(m=>m!==world.shipMesh);
+ toast('🚀 Abheben! WASD steuern · Maus richten · LMB feuern · M Galaxiekarte');beep(300,.6,'sawtooth',.06)}
+function landPlanet(){G.flags.inFlight=false;G.screen='play';G.visited[G.planet]=true;
+ buildPlanet();toast('🛬 Gelandet auf '+PLANETS[G.planet].n+' · '+PLANETS[G.planet].set);beep(440,.4);checkQuests()}
+function spaceUpdate(dt){
+ const st=shipStat();
+ /* Steuerung */
+ const acc=(keys.KeyW?1:0)-(keys.KeyS?1:0);const yawv=(keys.KeyA?1:0)-(keys.KeyD?1:0);
+ shipVel=clamp(shipVel+acc*40*dt,0,260*st.spd);shipYaw+=yawv*1.4*dt;
+ if(keys.Space)shipPitch=clamp(shipPitch+.9*dt,-1.2,1.2);if(keys.ShiftLeft)shipPitch=clamp(shipPitch-.9*dt,-1.2,1.2);
+ const burn=Math.abs(acc)*.8*dt+(shipVel>5?.15*dt:0);
+ if(burn>0&&G.ship.fuel>0)G.ship.fuel=Math.max(0,G.ship.fuel-burn*(1-.15*G.ship.upg.antrieb));
+ shipObj.x+=Math.sin(shipYaw)*Math.cos(shipPitch)*shipVel*dt;
+ shipObj.y+=Math.sin(shipPitch)*shipVel*dt;
+ shipObj.z+=Math.cos(shipYaw)*Math.cos(shipPitch)*shipVel*dt;
+ shipObj.y=clamp(shipObj.y,80,3000);
+ cam.x=shipObj.x-Math.sin(shipYaw)*30;cam.y=shipObj.y+8;cam.z=shipObj.z-Math.cos(shipYaw)*30;
+ cam.yaw=shipYaw;cam.pitch=-shipPitch*.5;
+ /* Schiffsrumpf-Regeneration langsam */
+ if(shipHull<st.hp)shipHull=Math.min(st.hp,shipHull+2*dt);
+ /* Piraten-Begegnungen */
+ pirateTimer-=dt;
+ if(pirateTimer<=0){pirateTimer=40+Math.random()*50;
+  const n=1+((Math.random()*2)|0);
+  for(let i=0;i<n;i++){const a=Math.random()*TAU;
+   spaceEnemies.push({x:shipObj.x+Math.cos(a)*300,y:shipObj.y+(Math.random()-.5)*120,z:shipObj.z+Math.sin(a)*300,hp:60+G.level*8,yaw:0,kind:'Pirat',hostile:true})}
+  toast('⚠️ Piraten im Anflug! ('+n+')');beep(180,.5,'sawtooth')}
+ for(const e of spaceEnemies){const dx=shipObj.x-e.x,dy=shipObj.y-e.y,dz=shipObj.z-e.z;const d=Math.hypot(dx,dy,dz);
+  e.yaw=Math.atan2(dx,dz);
+  if(d>120){e.x+=dx/d*70*dt;e.y+=dy/d*70*dt;e.z+=dz/d*70*dt}
+  else if(d<70){e.x-=dx/d*40*dt;e.y-=dy/d*40*dt;e.z-=dz/d*40*dt}
+  if(Math.random()<.012)spawnShot(e.x,e.y,e.z,e.yaw,-Math.atan2(dy,Math.hypot(dx,dz)),9+G.level,true)}
+ /* Feuern (Dauerfeuer bei gedrückter Taste) */
+ if(firing&&fireCd<=0&&G.ship.fuel>0){fireCd=.22;const pitch=shipPitch;
+  spawnShot(shipObj.x+Math.sin(shipYaw)*14,shipObj.y,shipObj.z+Math.cos(shipYaw)*14,shipYaw,pitch,Math.round(st.dmg*(1+.08*G.skills.combat)),false)}
+ /* Auftanken im Orbit */
+ if(G.ship.fuel<=0){toast('⛽ Treibstoff leer! Drift... Landen erzwingen.');}
+ /* Landung erlaubt, wenn nah am Planeten */
+ if(keys.KeyL&&shipObj.y<200){landPlanet()}
+ if(Math.random()<.02)spark(shipObj.x-Math.sin(shipYaw)*12,shipObj.y-1,shipObj.z-Math.cos(shipYaw)*12,'#88bbff',1,2)}
+function killSpaceEnemy(e){const i=spaceEnemies.indexOf(e);if(i>=0)spaceEnemies.splice(i,1);
+ toast('💥 Piratenschiff zerstört!');giveXP(40);
+ G.killed[G.planet+'|Pirat']=(G.killed[G.planet+'|Pirat']||0)+1;
+ if(Math.random()<.5)G.ship.cargo.piracy=(G.ship.cargo.piracy||0)+1;
+ addCredits(60+((Math.random()*120)|0));checkQuests()}
+function spaceDeath(){toast('💀 Hülle zerstört — Notabsprung!');G.credits=Math.round(G.credits*.9);G.ship.fuel=Math.max(G.ship.fuel,20);
+ G.ship.hp=Math.round(shipStat().hp*.5);landPlanet();G.hp=clamp(G.hp-30,1,G.hpMax)}
+/* --- Galaxiekarte --- */
+let gmSel=-1;
+function toggleGalaxy(){const el=$('galmap');
+ if(el.style.display==='block'){el.style.display='none';if(G.screen==='map')G.screen='space';return}
+ G.screen='map';el.style.display='block';gmSel=-1;$('gmInfo').style.display='none';drawGalaxy()}
+function drawGalaxy(){const c=$('gmc');c.width=innerWidth;c.height=innerHeight;const g=c.getContext('2d');
+ g.fillStyle='#02030a';g.fillRect(0,0,c.width,c.height);
+ /* Nebel-Andeutung */
+ for(let i=0;i<7;i++){const grd=g.createRadialGradient(c.width*(.15+.13*i),c.height*(.2+.09*i),0,c.width*(.15+.13*i),c.height*(.2+.09*i),220);
+  grd.addColorStop(0,'#12294f33');grd.addColorStop(1,'transparent');g.fillStyle=grd;g.fillRect(0,0,c.width,c.height)}
+ /* Sterne */
+ const r=mulberry(5);g.fillStyle='#cfe0ff';for(let i=0;i<160;i++)g.fillRect(r()*c.width,r()*c.height,1.4,1.4);
+ /* Route von aktueller Position */
+ PLANETS.forEach((p,i)=>{const x=GALPOS[i].x*c.width,y=GALPOS[i].y*c.height;
+  const visited=G.visited[i];const sel=i===gmSel;const cur=i===G.planet;
+  g.beginPath();g.arc(x,y,sel?13:9,0,TAU);
+  g.fillStyle=cur?'#ffd98a':visited?p.skyD:'#3a4a66';g.fill();
+  g.strokeStyle=sel?'#fff':FACTIONS[p.fac].col;g.lineWidth=sel?3:1.5;g.stroke();
+  g.fillStyle=sel?'#fff':'#9fd4ff';g.font=(sel?'bold ':'')+'13px sans-serif';g.textAlign='center';
+  g.fillText(p.n,x,y-17);
+  if(!visited){g.fillStyle='#5a7090';g.font='10px sans-serif';g.fillText('unbekannt',x,y+24)}
+  if(cur){g.fillStyle='#ffd98a';g.fillText('◈ hier',x,y+24)}});
+ /* Linie zu Auswahl */
+ if(gmSel>=0){const x=GALPOS[G.planet].x*c.width,y=GALPOS[G.planet].y*c.height,x2=GALPOS[gmSel].x*c.width,y2=GALPOS[gmSel].y*c.height;
+  g.strokeStyle='#ffd98a88';g.setLineDash([8,6]);g.beginPath();g.moveTo(x,y);g.lineTo(x2,y2);g.stroke();g.setLineDash([]);
+  const d=travelDist(G.planet,gmSel);const fuel=Math.round(travelDist(G.planet,gmSel)*.09*(1-.15*G.ship.upg.antrieb)*10)/10;
+  g.fillStyle='#ffd98a';g.font='12px sans-serif';g.fillText(Math.round(d)+' LE · ~'+fuel+' Sprit',(x+x2)/2,(y+y2)/2-6)}
+ $('gmFuel').textContent='⛽ Treibstoff: '+Math.round(G.ship.fuel)+' / '+shipStat().tank}
+function travelDist(a,b){const dx=GALPOS[a].x-GALPOS[b].x,dy=GALPOS[a].y-GALPOS[b].y;return Math.hypot(dx,dy)*100}
+$('gmc').addEventListener('click',e=>{const c=$('gmc');let sel=-1,bd=26;
+ PLANETS.forEach((p,i)=>{const x=GALPOS[i].x*c.width,y=GALPOS[i].y*c.height;const d=Math.hypot(e.clientX-x,e.clientY-y);
+  if(d<bd){bd=d;sel=i}});
+ if(sel<0)return;gmSel=sel;const p=PLANETS[sel];const fuel=travelFuel(G.planet,sel);
+ const inf=$('gmInfo');inf.style.display='block';
+ inf.innerHTML='<h3>🪐 '+p.n+' '+(G.visited[sel]?'':' <span style="color:#7fa3cc">(unerkundet)</span>')+'</h3>'+
+  '<p>'+(G.visited[sel]?p.desc:'Nur Sensorrauschen. Erst Anflug klärt, was dort wartet.')+'</p>'+
+  '<p>Fraktion: <b style="color:'+FACTIONS[p.fac].col+'">'+FACTIONS[p.fac].name+'</b> · Wirtschaft: ×'+p.econ+' · Wetter: '+p.wet+' · Gravitation: '+p.grav+' m/s²</p>'+
+  (G.visited[sel]?'<p>Ressourcen: '+p.res.map(r=>ITEMS[r].n).join(', ')+' · Siedlung: '+p.set+'</p>':'<p>Siedlung: ??? · Ressourcen: ???</p>')+
+  '<p>Entfernung: '+Math.round(travelDist(G.planet,sel))+' LE · Spritbedarf: '+fuel+'</p>'+
+  '<button class="btn ok" id="gmGo" '+(fuel>G.ship.fuel?'disabled':'')+'>🚀 Reise starten</button>'+
+  (sel===G.planet&&G.screen==='map'?' <button class="btn" id="gmLand">🛬 Hier landen (Orbit)</button>':'');
+ const go=$('gmGo');if(go)go.onclick=()=>travelTo(sel);
+ const land=$('gmLand');if(land)land.onclick=()=>{$('galmap').style.display='none';G.screen='space';landPlanet()};
+ drawGalaxy()});
+function travelFuel(to,from){from=from===undefined?G.planet:from;return Math.max(1,Math.round(travelDist(from,to)*.09*(1-.15*G.ship.upg.antrieb)))}
+function travelTo(sel){const fuel=travelFuel(G.planet,sel);
+ if(G.ship.fuel<fuel){toast('⛽ Nicht genug Sprit ('+fuel+' nötig)');return}
+ G.ship.fuel-=fuel;const from=G.planet;G.planet=sel;G.visited[sel]=true;
+ $('galmap').style.display='none';G.screen='space';
+ spaceEnemies=[];shipObj={x:0,y:600,z:0};shipVel=60;pirateTimer=30+Math.random()*40;
+ toast('🌌 Sprung zu '+PLANETS[sel].n+' — '+Math.round(travelDist(from,sel))+' LE verbraucht');beep(220,.5,'sine',.05);
+ giveXP(15);checkQuests();
+ G.time+=120;/* Reisezeit */
+ if(G.time>=1440){G.time-=1440;G.day++}}
+/* ============ HUD / PANELS / DYNAMISCHE ENTITIES / PLAY-LOOP ============ */
+function uiOpen(){return['questsP','invP','craftP','shopP','shipP','equipP'].some(id=>$(id).style.display==='block')||$('dlg').style.display==='block'||$('galmap').style.display==='block'}
+function closePanels(){for(const id of['questsP','invP','craftP','shopP','shipP','equipP'])$(id).style.display='none';if(G&&G.screen==='shop')G.screen='play'}
+function togglePanel(id,fn){const el=$(id);const open=el.style.display==='block';closePanels();if(!open){el.style.display='block';fn&&fn();document.exitPointerLock()}}
+function renderPanels(){if($('questsP').style.display==='block')renderQuests();if($('invP').style.display==='block')renderInv();
+ if($('shipP').style.display==='block')renderShip();if($('craftP').style.display==='block')renderCraft();if($('shopP').style.display==='block')renderShop()}
+function renderQuests(){const el=$('questsP');let h='<h2>📜 Quests ('+allQuests().filter(q=>q.st==='done').length+'/'+allQuests().length+' erledigt)</h2>';
+ const chapters={1:'Kapitel I – Der Ruf der Gilde',2:'Kapitel II – Geteilte Loyalität',3:'Kapitel III – Bruchlinien',4:'Kapitel IV – SURVIVING STAR'};
+ for(let ch=1;ch<=4;ch++){h+='<h3>'+chapters[ch]+'</h3>';
+  for(const q of Object.values(QM))if(q.ch===ch){h+=qCard(q)}}
+ h+='<h3>Nebenquests nach Planet</h3>';
+ for(const p of PLANETS){const qs=Object.values(QS).filter(q=>q.planet===PLANETS.indexOf(p));
+  if(!qs.some(q=>q.st!=='done'))continue;h+='<div style="font-size:12px;color:#7fa3cc;margin-top:8px">🪐 '+p.n+'</div>';
+  for(const q of qs)h+=qCard(q)}
+ h+='<button class="btn" onclick="togglePanel(\'questsP\',renderQuests)">Schließen (Q)</button>';el.innerHTML=h}
+function qCard(q){let h='<div class="card'+(q.main?' main':'')+'"><h4>'+q.n+'<span class="tag'+(q.main?'':' nb')+'">'+(q.main?'Hauptquest':'Nebenquest')+'</span>'+(q.st==='done'?'<span class="tag dn">✓ erledigt</span>':'')+'</h4><p>'+q.txt+'</p>';
+ if(q.st==='active'){h+='<ul>'+q.obj.map((o,i)=>'<li class="'+(i<q.prog?'done':i===q.prog?'cur':'')+'">'+objLabel(o)+'</li>').join('')+'</ul>'}
+ else if(q.st==='offer')h+='<p style="color:#ffd98a">Angebot — auf '+PLANETS[q.main?q.planet:q.planet].n+' bei einem Questgeber annehmen</p>';
+ return h+'</div>'}
+function renderInv(){const el=$('invP');let h='<h2>🎒 Inventar & Ausrüstung</h2><h3>Ausrüstung</h3><div class="slotrow">';
+ for(const slot of['waffe','ruestung','helm']){const id=G.equip[slot];const it=id?ITEMS[id]:null;
+  h+='<div class="slot '+(id?'eq':'')+'">'+(it?it.ic:'·')+'<small>'+(it?it.n:slot)+'</small></div>'}
+ h+='</div><h3>Beutetasche</h3><div class="slotrow">';
+ for(const id in G.inv){const it=ITEMS[id];if(!it)continue;
+  h+='<div class="slot" title="'+it.desc+'">'+it.ic+'<small>'+it.n+' ×'+G.inv[id]+'</small></div>'}
+ if(!Object.keys(G.inv).length)h+='<p style="color:#7fa3cc">Leer.</p>';
+ h+='</div><h3>Equipp-Aktionen</h3><div class="grid">';
+ for(const id in G.inv){const it=ITEMS[id];if(!it)continue;
+  if(['waffe','ruestung','helm'].includes(it.type))h+='<div class="card"><h4>'+it.ic+' '+it.n+'</h4><p>'+(it.desc||'')+'</p><button class="btn" onclick="equipItem(\''+id+'\')">Ausrüsten</button></div>';
+  else if(it.type==='verbrauch')h+='<div class="card"><h4>'+it.ic+' '+it.n+' ×'+G.inv[id]+'</h4><p>'+(it.desc||'')+'</p><button class="btn" onclick="useItem(\''+id+'\')">Benutzen</button></div>'}
+ h+='</div><h3>Frachtraum des Schiffs ('+cargoUsed()+'/'+shipStat().cargo+')</h3><div class="slotrow">';
+ for(const id in G.ship.cargo){const it=ITEMS[id];if(it)h+='<div class="slot">'+it.ic+'<small>'+it.n+' ×'+G.ship.cargo[id]+'</small></div>'}
+ h+='</div><h3>Fraktionen & Ruf</h3>';
+ for(const f in FACTIONS)h+='<p style="font-size:13px;margin:3px 0"><span style="color:'+FACTIONS[f].col+'">■</span> '+FACTIONS[f].name+': <b>'+repLabel(G.rep[f])+'</b> ('+G.rep[f]+')</p>';
+ h+='<p style="font-size:13px;color:#ffd98a">⭐ Ruhm: '+G.fame+' · Tage in der Galaxis: '+G.day+'</p>';
+ h+='<button class="btn" onclick="togglePanel(\'invP\',renderInv)">Schließen (I)</button>';el.innerHTML=h}
+function equipItem(id){const it=ITEMS[id];if(!it)return;const slot=it.type;const old=G.equip[slot];
+ G.equip[slot]=id;if(old&&old!==id)addItem(old,1,true);remItem(id,1,true);toast('✅ '+it.n+' ausgerüstet');renderInv()}
+function useItem(id){if(id==='medkit'){remItem(id,1);G.hp=clamp(G.hp+60,0,G.hpMax);toast('💉 +60 LP')}
+ else if(id==='schildcell'){remItem(id,1);G.shield=G.shieldMax;toast('🔋 Schilde voll')}
+ else if(id==='stim'){remItem(id,1);stimT=60;toast('⚡ Kampfstimulanz! +50% Schaden für 60 s')}
+ renderInv()}
+function renderShip(){const el=$('shipP');const st=shipStat();let h='<h2>🚀 '+SHIPS[G.ship.cls].n+'</h2>';
+ h+='<div class="grid"><div class="card"><h4>Systeme</h4><p>Hülle: '+Math.round(G.ship.hp)+'/'+st.hp+' · Schaden: '+st.dmg+' · Antrieb: ×'+st.spd.toFixed(2)+'</p>'+
+ '<p>Treibstoff: '+Math.round(G.ship.fuel)+'/'+st.tank+' · Frachtraum: '+cargoUsed()+'/'+st.cargo+'</p>'+
+ '<p>Wert (Neukauf): '+st.cost+' Cr</p></div>';
+ h+='<div class="card"><h4>Skills ('+G.skillPts+' Punkte frei)</h4>'+
+ '<p>Kampf: '+G.skills.combat+' ( +8% Schaden/Stufe)</p><p>Handel: '+G.skills.trade+' (bessere Preise)</p><p>Tech: '+G.skills.tech+' (Schild-Regeneration '+G.skills.tech+'/s)</p>'+
+ '<button class="btn" onclick="spendSkill(\'combat\')">+ Kampf</button><button class="btn" onclick="spendSkill(\'trade\')">+ Handel</button><button class="btn" onclick="spendSkill(\'tech\')">+ Tech</button></div></div>';
+ h+='<h3>Schiff-Upgrades (Tech-Labor am Landeplatz)</h3>';
+ for(const u of SHIP_UPG){const lv=G.ship.upg[u.id];const can=lv<u.levels;
+  h+='<div class="card"><h4>'+u.n+' (Stufe '+lv+'/'+u.levels+')</h4><p>'+u.desc+'</p>'+
+   (can?'<button class="btn" onclick="buyUpg(\''+u.id+'\')">'+u.cost[lv]+' Cr — Einbauen</button>':'<span style="color:#7fd08a">Maximal</span>')+'</div>'}
+ h+='<h3>Schiffshandel (nur gelandet, bei Händlern)</h3>';
+ for(const k in SHIPS){if(k===G.ship.cls)continue;const s=SHIPS[k];
+  const tradeIn=Math.round(st.cost*.5);h+='<div class="card"><h4>'+s.n+'</h4><p>Hülle '+s.hp+' · Schaden '+s.dmg+' · Ladung '+s.cargo+' · Tank '+s.tank+'</p>'+
+  '<button class="btn" onclick="buyShip(\''+k+'\')">Kaufen ('+Math.max(0,s.price-tradeIn)+' Cr inkl. Inzahlungnahme)</button></div>'}
+ h+='<h3>Service</h3><button class="btn" onclick="refuel()">⛽ Volltanken (12 Cr pro 10 Einheiten)</button>'+
+ '<button class="btn" onclick="repairShip()">🔧 Hülle reparieren (15 Cr pro 10 HP)</button>'+
+ '<button class="btn ok" onclick="saveGame()">💾 Spielstand speichern</button>'+
+ '<button class="btn" onclick="saveGameAsFile()">📤 Als Datei exportieren</button>'+
+ '<button class="btn" onclick="togglePanel(\'shipP\',renderShip)">Schließen (N)</button>';
+ el.innerHTML=h}
+function spendSkill(s){if(G.skillPts<=0){toast('❌ Keine Skillpunkte');return}G.skillPts--;G.skills[s]++;toast('⭐ '+s+' erhöht');renderShip()}
+function buyUpg(id){const u=SHIP_UPG.find(x=>x.id===id);const lv=G.ship.upg[id];
+ if(lv>=u.levels)return;const c=u.cost[lv];if(G.credits<c){toast('❌ '+c+' Cr nötig');return}
+ addCredits(-c);G.ship.upg[id]++;if(id==='panzer')G.ship.hp=shipStat().hp;toast('🔧 '+u.n+' eingebaut (Stufe '+(lv+1)+')');renderShip()}
+function buyShip(k){const s=SHIPS[k];const st=shipStat();const cost=Math.max(0,s.price-Math.round(st.cost*.5));
+ if(G.credits<cost){toast('❌ '+cost+' Cr nötig');return}
+ addCredits(-cost);G.ship.cls=k;G.ship.hp=shipStat().hp;G.ship.fuel=Math.min(G.ship.fuel,shipStat().tank);
+ toast('🚀 Neues Schiff: '+s.n);renderShip()}
+function refuel(){const st=shipStat();const need=st.tank-G.ship.fuel;if(need<=0){toast('Tank ist voll.');return}
+ const cost=Math.ceil(need/10)*12;if(G.credits<cost){toast('❌ '+cost+' Cr nötig');return}
+ addCredits(-cost);G.ship.fuel=st.tank;toast('⛽ Vollgetankt');renderShip()}
+function repairShip(){const st=shipStat();const need=st.hp-G.ship.hp;if(need<=0){toast('Hülle intakt.');return}
+ const cost=Math.ceil(need/10)*15;if(G.credits<cost){toast('❌ '+cost+' Cr nötig');return}
+ addCredits(-cost);G.ship.hp=st.hp;toast('🔧 Hülle repariert');renderShip()}
+function renderToolbar(){const tb=$('toolbar');tb.innerHTML='';
+ const b=(t,f)=>{const x=document.createElement('button');x.textContent=t;x.onclick=f;tb.appendChild(x)};
+ b('📜 Quests (Q)',()=>togglePanel('questsP',renderQuests));b('🎒 Inventar (I)',()=>togglePanel('invP',renderInv));
+ b('🔧 Crafting (C)',()=>togglePanel('craftP',renderCraft));b('🚀 Schiff (N)',()=>togglePanel('shipP',renderShip));
+ if(G.screen==='space')b('🗺️ Galaxie (M)',toggleGalaxy);b('🎵 Musik (F)',toggleMusic)}
+/* --- dynamische Entities als Faces --- */
+function buildDynamicMeshes(){const dyn=[];const t=performance.now()/1000;
+ for(const n of world.npcs){const y=heightAt(n.x,n.z);
+  dyn.push({faces:[...meshBox(n.x-.55,y,n.z-.55,1.1,1.4,1.1,n.col,0),...meshBox(n.x-.32,y+1.4,n.z-.32,.64,.64,.64,hex('#d8b090'),0),
+   ...meshBox(n.x-.1,y+2.1,n.z-.1,.2,1,.2,n.special?hex('#ffd98a'):hex('#9ad8ff'),n.special?.8:0)]})}
+ for(const c of world.creatures){const y=heightAt(c.x,c.z)+.4+Math.abs(Math.sin(t*3+c.t))*.3;
+  dyn.push({faces:meshPrism(c.x,y,c.z,1.1,.9,c.hostile?hex('#c85a4a'):hex('#8ab89a'),5),cull:false})}
+ for(const e of world.enemies){const y=heightAt(e.x,e.z);
+  dyn.push({faces:[...meshBox(e.x-.6,y,e.z-.6,1.2,1.6,1.2,hex('#6a3a3a'),0),...meshBox(e.x-.3,y+1.6,e.z-.3,.6,.6,.6,hex('#402a2a'),0),
+   ...meshBox(e.x-.25,y+.9,e.z-.62,.5,.18,.1,[255,60,40],1)]})}
+ /* Questmarker über Questgebern mit Angebot */
+ for(const q of allQuests()){if(q.st!=='offer'||q.planet!==G.planet||(!q.main&&!true))continue;
+  if(q.main&&!mainAvailable(q))continue;
+  const gx=0,gz=0;const y=heightAt(gx,gz)+8+Math.sin(t*2)*0.5;
+  dyn.push({faces:[{p:[[gx-1,y,gz],[gx,y-1,gz+1],[gx+1,y,gz],[gx,y+1,gz-1]],c:[255,217,138],em:1}],cull:false})}
+ return dyn}
+function drawShots(){for(const s of shots){const o=[0,0,0];if(!project(s.x,s.y,s.z,o))continue;
+ cx.fillStyle=s.hostile?'#ff6a4a':'#8affd8';cx.fillRect(o[0]-2.5,o[1]-2.5,5,5);
+ cx.globalAlpha=.4;cx.fillRect(o[0]-4,o[1]-4,8,8);cx.globalAlpha=1}}
+/* --- Play-Loop --- */
+let velY=0,onGround=true,lastT=0,autosaveT=0;
+function playUpdate(dt){
+ const st=performance.now()/1000;
+ /* Zeit: 1 s real = 2 Spielminuten */
+ G.time+=dt*2;if(G.time>=1440){G.time-=1440;G.day++;toast('🌅 Tag '+G.day+' bricht an')}
+ /* Wetterwechsel */
+ G.weatherTimer-=dt;if(G.weatherTimer<=0){G.weatherTimer=40+Math.random()*70;
+  const p=PLANETS[G.planet];const map={Regen:1,Schneesturm:2,Sandsturm:3,Sturm:1,Ascheregen:1,Feuersturm:3,Plasmaregen:1,Nebel:4,Grauregen:1,Duftregen:1,Finsternis:4,Datasturm:1,Eisnebel:4,Voidschauer:4,Kristallglanz:0,Klar:0,Sonnenflut:3,Staubteufel:3,Felsregen:1,Waldbrand:3};
+  G.weather=map[p.wet]!==undefined?map[p.wet]:0;if(G.weather)toast('🌦️ Wetter: '+p.wet)}
+ lights.amb=.3+dayFactor()*.25;
+ /* Bewegung */
+ const sp=(keys.ShiftLeft?17:9)*(G.skills.tech>=2?1.05:1);
+ const f=(keys.KeyW?1:0)-(keys.KeyS?1:0),r=(keys.KeyD?1:0)-(keys.KeyA?1:0);
+ if((f||r)&&!uiOpen()){const ang=G.pos.yaw;
+  let dx=(Math.sin(ang)*f+Math.cos(ang)*r)*sp*dt,dz=(Math.cos(ang)*f-Math.sin(ang)*r)*sp*dt;
+  const nx=clamp(G.pos.x+dx,-TER.size/2+12,TER.size/2-12),nz=clamp(G.pos.z+dz,-TER.size/2+12,TER.size/2-12);
+  /* Wasser blockiert */
+  if(heightAt(nx,G.pos.z)>PLANETS[G.planet].water)G.pos.x=nx;
+  if(heightAt(G.pos.x,nz)>PLANETS[G.planet].water)G.pos.z=nz}
+ const gh=heightAt(G.pos.x,G.pos.z);
+ if(keys.Space&&onGround&&!uiOpen()){velY=8.5*clamp(PLANETS[G.planet].grav/9.8,.6,1.4);onGround=false;beep(300,.08,'sine',.02)}
+ velY-=PLANETS[G.planet].grav*dt;G.pos.y=(G.pos.y===undefined?gh:G.pos.y)+velY*dt;
+ if(G.pos.y<=gh){G.pos.y=gh;velY=0;onGround=true}
+ /* Kamera dritter Person */
+ cam.yaw=G.pos.yaw;cam.x=G.pos.x-Math.sin(cam.yaw)*7;cam.z=G.pos.z-Math.cos(cam.yaw)*7;
+ cam.y=G.pos.y+4.4;
+ /* Feuer */
+ if(firing&&fireCd<=0&&!uiOpen()){fireCd=.32;spawnShot(G.pos.x+Math.sin(cam.yaw)*.8,G.pos.y+2.4,G.pos.z+Math.cos(cam.yaw)*.8,cam.yaw,Math.atan2((cam.pitch||0),1)*-1+0,playerDef().dmg,false)}
+ fireCd-=dt;if(stimT>0)stimT-=dt;
+ /* NPC-Tagesablauf: nachts zu Hause, tags bei Arbeit */
+ const dayF=dayFactor();
+ for(const n of world.npcs){const tgt=dayF>.4?n.work:n.home;
+  const d=dist2(n.x,n.z,tgt.x,tgt.z);
+  if(d>1.5){const spd=2.2;n.x+=(tgt.x-n.x)/d*spd*dt;n.z+=(tgt.z-n.z)/d*spd*dt}
+  n.t+=dt}
+ /* Kreaturen */
+ for(const c of world.creatures){c.t+=dt;
+  if(c.hostile&&dist2(c.x,c.z,G.pos.x,G.pos.z)<46){const d=dist2(c.x,c.z,G.pos.x,G.pos.z);
+   c.x+=(G.pos.x-c.x)/d*4.5*dt;c.z+=(G.pos.z-c.z)/d*4.5*dt;
+   if(d<2.4&&Math.random()<.02)damagePlayer(6+G.level*.5)}
+  else{if(Math.random()<.01){c.yaw=Math.random()*TAU}c.x+=Math.sin(c.yaw)*1.5*dt;c.z+=Math.cos(c.yaw)*1.5*dt}}
+ /* Feinde */
+ spawnEnemies();
+ for(const e of world.enemies){e.t+=dt;const d=dist2(e.x,e.z,G.pos.x,G.pos.z);
+  if(d>8){e.x+=(G.pos.x-e.x)/d*3.6*dt;e.z+=(G.pos.z-e.z)/d*3.6*dt}
+  if(Math.random()<.008)spawnShot(e.x,heightAt(e.x,e.z)+2.2,e.z,Math.atan2(G.pos.x-e.x,G.pos.z-e.z),0,7+G.level,true)}
+ /* Ressourcen-Abklingzeit */
+ for(const rn of world.resNodes)if(rn.cool>0)rn.cool-=dt;
+ /* Schild-Regeneration via Tech */
+ if(G.shield<G.shieldMax)G.shield=Math.min(G.shieldMax,G.shield+.5*dt*(1+G.skills.tech));
+ updParticles(dt);upShots(dt);
+ /* meshes = statisch + dynamisch */
+ meshes=staticMeshes.concat(buildDynamicMeshes());
+ /* HUD */
+ updateHUD();
+ /* Autosave */
+ autosaveT+=dt;if(autosaveT>30){autosaveT=0;saveGame('autosave',true)}}
+let staticMeshes=[];
+function updateHUD(){$('credits').textContent='💠 '+G.credits+' Credits · 🪐 '+PLANETS[G.planet].n;
+ $('hpbar').firstElementChild.style.width=(G.hp/G.hpMax*100)+'%';
+ $('shbar').firstElementChild.style.width=(G.shield/G.shieldMax*100)+'%';
+ const st=shipStat();$('fuelbar').firstElementChild.style.width=(G.ship.fuel/st.tank*100)+'%';
+ $('xpbar').firstElementChild.style.width=(G.xp/xpNeed()*100)+'%';
+ $('lvltag').textContent='Level '+G.level+' · XP '+G.xp+'/'+xpNeed()+(G.skillPts?' · '+G.skillPts+' Skillpunkte!':'')+' · Tag '+G.day+' · '+ (G.time/60|0)+':'+String(G.time%60|0).padStart(2,'0');
+ /* Quest-Tracker: aktive Quests */
+ let tr='';const act=allQuests().filter(q=>q.st==='active').slice(0,4);
+ for(const q of act){tr+='<b>'+(q.main?'★':'·')+' '+q.n+'</b><br>'+objLabel(q.obj[q.prog]||q.obj[0])+'<br>'}
+ if(!tr)tr='<span style="color:#7fa3cc">Keine aktiven Quests — sprich mit NPCs (E) auf '+PLANETS[G.planet].n+'.</span>';
+ $('tracker').innerHTML=tr;
+ /* Interact-Hinweis */
+ const it=(!uiOpen()&&G.screen==='play')?nearestInteract():null;
+ if(it){$('interact').style.display='block';$('interact').textContent='E · '+it.label}else $('interact').style.display='none'}
+/* ============ SAVE / LOAD / BOOT / MAIN LOOP ============ */
+function saveGame(slot,quiet){if(!G)return;slot=slot||'main';
+ try{localStorage.setItem('survivingstar_'+slot,JSON.stringify(serializeState()))}catch(e){}
+ if(!quiet)toast('💾 Spielstand gespeichert ('+slot+')')}
+function serializeState(){return{v:2,planet:G.planet,time:G.time,day:G.day,credits:G.credits,hp:G.hp,hpMax:G.hpMax,shield:G.shield,
+ shieldMax:G.shieldMax,xp:G.xp,level:G.level,skillPts:G.skillPts,skills:G.skills,inv:G.inv,equip:G.equip,ship:G.ship,rep:G.rep,
+ fame:G.fame,story:G.story,flags:G.flags,visited:G.visited,discovered:G.discovered,killed:G.killed,pos:{x:G.pos.x,z:G.pos.z,yaw:G.pos.yaw},
+ qm:Object.fromEntries(Object.entries(QM).map(([k,q])=>[k,{st:q.st,prog:q.prog}])),
+ qs:Object.fromEntries(Object.entries(QS).map(([k,q])=>[k,{st:q.st,prog:q.prog}]))}}
+function loadSave(slot,quiet){slot=slot||'main';let raw=null;
+ try{raw=localStorage.getItem('survivingstar_'+slot)}catch(e){}
+ if(!raw){toast('❌ Kein Spielstand gefunden ('+slot+')');return false}
+ return applySave(JSON.parse(raw),quiet)}
+function applySave(d,quiet){G=newGameState();
+ G.planet=d.planet;G.time=d.time;G.day=d.day;G.credits=d.credits;G.hp=d.hp;G.hpMax=d.hpMax;G.shield=d.shield;G.shieldMax=d.shieldMax;
+ G.xp=d.xp;G.level=d.level;G.skillPts=d.skillPts;Object.assign(G.skills,d.skills);G.inv=d.inv;G.equip=d.equip;G.ship=d.ship;G.rep=d.rep;
+ G.fame=d.fame||0;G.story=d.story||{};G.flags=d.flags||{};G.visited=d.visited||{};G.discovered=d.discovered||{};G.killed=d.killed||{};
+ if(d.pos)G.pos={...d.pos,y:d?0:0};
+ for(const k in d.qm)if(QM[k]){QM[k].st=d.qm[k].st;QM[k].prog=d.qm[k].prog}
+ for(const k in d.qs)if(QS[k]){QS[k].st=d.qs[k].st;QS[k].prog=d.qs[k].prog}
+ shots=[];spaceEnemies=[];firing=false;
+ startPlay(quiet);return true}
+function startNewGame(){G=newGameState();G.screen='play';G.visited[0]=true;
+ startPlay();toast('🚀 Willkommen in der Galaxis, Jäger. Sprich mit den NPCs (E) auf Vareth Prime!');beep(520,.4)}
+function startPlay(quiet){$('title').style.display='none';$('death').style.display='none';closePanels();$('dlg').style.display='none';$('galmap').style.display='none';
+ if(G.flags.inFlight){G.screen='space';shipObj={x:0,y:400,z:0};shipVel=40;shipHull=shipStat().hp}
+ else{G.screen='play';landPlanet();if(!quiet){}renderToolbar()}}
+function saveGameAsFile(){const blob=new Blob([JSON.stringify(serializeState(),null,1)],{type:'application/json'});
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='SurvivingStar_Spielstand.json';a.click();
+ toast('📤 Spielstand als Datei exportiert (Downloads-Ordner)')}
+$('btnNew').onclick=()=>{ac();startNewGame()};
+$('btnLoadSave').onclick=()=>{$('loadfile').click()};
+$('loadfile').onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().then(t=>{try{applySave(JSON.parse(t))}catch(err){toast('❌ Keine gültige Spielstands-Datei')}})};
+addEventListener('beforeunload',()=>{if(G&&G.screen!=='title')saveGame('autosave',true)});
+/* --- Main Loop --- */
+let lastFrame=performance.now();
+function loop(now){requestAnimationFrame(loop);const dt=clamp((now-lastFrame)/1000,0,.05);lastFrame=now;
+ if(!G){return}
+ if(G.screen==='title')return;
+ if(G.screen==='play')playUpdate(dt);
+ else if(G.screen==='space'){spaceUpdate(dt);updateHUD()}
+ else if(G.screen==='map'){/* Karte offen: nur rendern */}
+ else if(G.screen==='dialog'||G.screen==='shop'){updParticles(dt)}
+ if(G.screen==='dead')return;
+ render3d();
+ if(G.screen==='space'||G.screen==='map'){if(G.screen==='space')drawShots()}
+ else drawShots();
+ /* Rendern der Weltraum-Feinde als simple Marker */
+ if(G.screen==='space'){for(const e of spaceEnemies){const o=[0,0,0];
+  /* kleine Feindschiffe als Meshes direkt zeichnen */
+  const fs={faces:[...meshBox(e.x-5,e.y-2,e.z-5,10,4,14,hex('#7a3a3a'),0),...meshBox(e.x-2,e.y,e.z+6,4,2,3,[255,60,40],1)]};
+  for(const f of fs.faces){const pts=[];let vis=true,zs=0;
+   for(let i=0;i<f.p.length;i++){const v=f.p[i];const oo=i===0?_pa:i===1?_pb:i===2?_pc:_pd;
+    if(!project(v[0],v[1],v[2],oo)){vis=false;break}pts.push(oo);zs+=oo[2]}
+   if(!vis)continue;const z=zs/f.p.length;if(z>fogFar)continue;
+   const cc=fogMix(f.c,z);cx.fillStyle=rgbStr(cc[0],cc[1],cc[2]);cx.beginPath();cx.moveTo(pts[0][0],pts[0][1]);
+   for(let i=1;i<pts.length;i++)cx.lineTo(pts[i][0],pts[i][1]);cx.closePath();cx.fill()}}}
+ /* geladenes Schiff im Orbit andeuten */
+ if(G.screen==='space'&&G.ship.fuel<=0){cx.fillStyle='#ff6a4a';cx.font='bold 22px sans-serif';cx.textAlign='center';
+  cx.fillText('⛽ TREIBSTOFF LEER — M (Karte) nutzt keinen Sprit im Orbit, Landen mit L nahe Planeten',W/2,60)}}
+requestAnimationFrame(loop);
+toast('🌠 SURVIVING STAR geladen — drücke NEUES SPIEL');
+</script>
+</body></html>
